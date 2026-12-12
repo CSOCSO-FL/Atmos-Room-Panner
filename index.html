@@ -127,6 +127,28 @@ dialog h2{margin-bottom:8px}
 .logbox .e{color:#e5221a;font-weight:600}
 .credit a{color:var(--floor);font-weight:600}
 .credit p+p{margin-top:6px}
+/* fit to the window: on wide screens the drawings are sized by the window height, not only its width */
+@media(min-width:900px){
+.fig.top,.fig.side{width:min(100%,max(440px,calc((100vh - 250px)/1.5)))}
+.fig.ego{width:min(100%,max(440px,calc((100vh - 400px)/1.08)));margin-inline:auto}
+}
+@media(min-width:1700px){
+.main{align-items:start;gap:22px 32px}
+.strip{padding-block:12px 10px}
+.strip h1{font-size:30px}
+.strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
+.band{padding-block:14px}
+.panel{gap:14px}
+.grp{gap:8px}
+.badge{padding:6px 10px}
+.panel button,.panel input[type=number],.panel .spd select{min-height:36px}
+.panel .spd input{min-height:32px}
+.panel .presets button{min-height:30px}
+.panel h2{font-size:18px}
+.panel .row{gap:6px}
+.bars{gap:1px}
+.sep{margin:3px 0}
+}
 .credit{border-top:1px solid var(--line)}
 .credit p{margin:0;font-size:14px;color:var(--mute);max-width:none}
 .credit b{color:var(--ink);font-weight:600}
