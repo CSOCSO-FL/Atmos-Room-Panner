@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atmos Room Panner</title>
+<meta name="claude:search" content="An interactive two-window room diagram for Dolby Atmos object panning: the renderer's fixed room on the left, and your own room from the listening seat on the right with draggable speakers and their distance and angles. Drag a sound object in a top view and a side view and see which speakers reproduce it, with each speaker's share in percent and dB. Switch between 7.1 and 5.1 floors and any mix of height pairs such as 7.1.2, 7.1.4 and 7.1.6. A speaker-layout panning calculator, like a renderer's room view.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem("atmos-pan-room-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<style>
+/* VOICE work tool, exact and quiet; the numbers matter
+   IDEA a renderer's room view: a plan of the room with the object and its speakers lit
+   PICTURE top view + side view of the room, speakers lit by power share, lines from object to each speaker
+   COLOUR white / night ink-blue; cobalt for ear-level speakers, vermilion for height speakers, ink object
+   TYPE Space Grotesk 600 headings + Inter text
+   LAYOUT laptop: views left (60%), layout controls and readout right; phone: title, views, controls, readout */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b;--strip:#1240e0}
+@media (prefers-color-scheme:dark){:root{--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552;--strip:#13235f}}
+:root[data-theme=light]{color-scheme:light;--bg:#ffffff;--ink:#0b1020;--mute:#4d5575;--zone:#eef2ff;--line:#c6cff0;--floor:#1240e0;--up:#cf3d0b;--strip:#1240e0}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0d18;--ink:#e8ecff;--mute:#9aa3c7;--zone:#111831;--line:#2b3662;--floor:#7391ff;--up:#ff8552;--strip:#13235f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,4.4vw,46px);text-wrap:balance}
+h2{font-size:19px}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.strip{background:var(--strip);color:#fff;padding-block:22px 20px}
+.strip p{margin:8px 0 0;max-width:62ch;color:#dfe6ff}
+.hdr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:16px 24px}
+.hdrbtns{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.theme{display:flex;gap:6px}
+.theme button{position:relative}
+.dot{position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:#e5221a;border:2px solid var(--strip)}
+.theme button{min-height:36px;padding:0 16px;color:#fff;background:transparent;border:1px solid rgb(255 255 255/.55)}
+.theme button:hover{border-color:#fff}
+.theme button[aria-pressed=true]{background:#fff;color:#0b1020;border-color:#fff}
+.theme button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wrap{max-width:2100px;margin:0 auto}
+.main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.main>.views,.main>.win{grid-column:1}.main>.panel{grid-column:2;grid-row:1 / span 2}.tip.r .tipbox{left:auto;right:0}}
+@media(min-width:1700px){.main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.45fr)}.main>.views{grid-column:1;grid-row:1}.main>.panel{grid-column:2;grid-row:1}.main>.win{grid-column:3;grid-row:1}}
+.views{display:grid;gap:18px}
+.vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
+.vh span{color:var(--mute);font-size:14px}
+.fig{position:relative;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;border-radius:6px}
+.fig>svg:focus-visible{outline:3px solid var(--floor);outline-offset:2px}
+.top{aspect-ratio:1/1.08}
+.side{aspect-ratio:2.5/1;min-height:170px}
+svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+svg text.m{fill:var(--mute)}
+.panel{display:grid;gap:22px;align-content:start}
+.win{display:grid;gap:22px;align-content:start}
+.views{align-content:start}
+.ego{aspect-ratio:1/1.08}
+.tip{position:relative;display:inline-flex;align-self:center}
+.info{position:relative;min-height:0;width:22px;height:22px;padding:0;border-radius:50%;display:inline-grid;place-items:center;font:600 13px/1 Inter,sans-serif;font-style:italic;color:var(--mute);border:1.5px solid var(--mute);background:transparent}
+.info::after{content:"";position:absolute;inset:-11px}
+.info:hover,.info:focus-visible{color:var(--floor);border-color:var(--floor)}
+.tipbox{position:absolute;left:0;top:calc(100% + 10px);z-index:20;width:min(430px,86vw);padding:12px 14px;background:var(--zone);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgb(0 0 0/.3);font:400 14px/1.5 Inter,sans-serif;letter-spacing:0;opacity:0;visibility:hidden;transition:opacity .12s}
+.tipbox p{margin:0;max-width:none;color:var(--ink)}
+.tip:hover .tipbox,.tip:focus-within .tipbox{opacity:1;visibility:visible}
+.ego>svg{cursor:grab;touch-action:none}
+.fig svg,.fig svg *{-webkit-user-select:none;user-select:none}   /* dragging must not highlight the labels */
+.egoin{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+.egoin label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.egoin input{width:120px}
+.explain{display:grid;gap:8px;max-width:64ch;font-size:14px;line-height:1.5;color:var(--mute)}
+.explain h3{margin:0;font:600 17px "Space Grotesk",Inter,sans-serif;color:var(--ink)}
+.explain p{margin:0}
+.explain b{color:var(--ink);font-weight:600}
+.grp{display:grid;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+.spd{display:flex;gap:10px;align-items:center}
+.spd input{flex:1;accent-color:var(--floor);min-height:44px}
+.spd select{flex:1;min-height:44px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.spd select option{color:var(--ink);background:var(--bg)}
+.spd span{min-width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
+button{font:500 15px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--floor)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--floor);outline-offset:1px}
+button[aria-pressed=true]{background:var(--floor);border-color:var(--floor);color:#fff}
+.pairs button[aria-pressed=true]{background:var(--up);border-color:var(--up)}
+.presets button{min-height:36px;font-size:14px;padding:0 10px;color:var(--mute)}
+.lbl{font-size:14px;color:var(--mute)}
+.badge{font-size:14px;padding:8px 10px;border-radius:6px;background:var(--zone);border-left:0}
+.badge b{font-weight:600}
+.pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pos label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 8px;width:100%;font-variant-numeric:tabular-nums}
+.sum{font-size:15px;margin:0}
+.sum b{font-weight:600}
+.bars{display:grid;gap:3px}
+.bar{display:grid;grid-template-columns:3.4em minmax(0,1fr) 4.2em 5.2em;align-items:center;gap:10px;font-size:14px;font-variant-numeric:tabular-nums}
+.bar .n{font-weight:600}
+.bar .v,.bar .d{text-align:right;white-space:nowrap}
+.bar .d{color:var(--mute)}
+.track{height:12px;background:var(--zone);border-radius:3px;overflow:hidden}
+.fill{height:100%;background:var(--floor)}
+.bar.up .fill{background:var(--up)}
+.bar.off{opacity:.45}
+.sep{height:1px;background:var(--line);margin:6px 0}
+.notes{border-top:1px solid var(--line)}
+.notes .wrap{display:grid;gap:18px 40px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.notes .wrap{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.notes ul{margin:8px 0 0;padding-left:1.1em;max-width:70ch}
+.notes li{margin-bottom:6px}
+.small{font-size:14px;color:var(--mute);max-width:60ch}
+.trbl{border:1px solid var(--line);border-radius:8px;padding:10px 14px}
+.trbl summary{cursor:pointer;font-weight:600}
+.trbl[open]>*:not(summary){margin-top:10px}
+.trbl[open]>button{margin-right:8px}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:6px;background:var(--floor);color:#fff;text-decoration:none;font:500 15px Inter,sans-serif}
+.btnlink:hover{filter:brightness(1.1)}
+.btnlink:focus-visible{outline:3px solid var(--floor);outline-offset:2px}
+.getfull{display:grid;gap:8px;justify-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--zone)}
+.getfull p{margin:0}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;width:min(780px,92vw);padding:16px}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{margin-bottom:8px}
+.logbox{max-height:52vh;overflow:auto;margin:10px 0;padding:10px;border-radius:6px;background:var(--zone);font:12.5px/1.55 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
+.logbox .w{color:var(--up);font-weight:600}
+.logbox .e{color:#e5221a;font-weight:600}
+.credit a{color:var(--floor);font-weight:600}
+.credit p+p{margin-top:6px}
+.credit{border-top:1px solid var(--line)}
+.credit p{margin:0;font-size:14px;color:var(--mute);max-width:none}
+.credit b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<header class="band strip"><div class="wrap hdr">
+<div>
+<h1>Atmos Room Panner</h1>
+<p>Left: the Dolby renderer's fixed room, where you drag the object. Right: your own room from the listening seat, where you drag the speakers to where they really are. Shares use the panning rules measured from the Dolby Atmos Renderer 5.5.1.</p>
+</div>
+<div class="hdrbtns">
+<div class="theme" id="appBtns" role="group" aria-label="App" hidden><button type="button" id="logBtn">Log<span class="dot" id="logDot" hidden title="Something needs attention. Open the log."></span></button><button type="button" id="quitBtn">Quit app</button></div>
+<div class="theme" role="group" aria-label="Colour theme"><button type="button" id="thLight" aria-pressed="false">Light</button><button type="button" id="thDark" aria-pressed="false">Dark</button></div>
+</div>
+</div></header>
+
+<main class="band"><div class="wrap main">
+<section class="views" aria-label="Dolby renderer view">
+<div>
+<div class="vh"><h2>Top view</h2><span class="tip"><button type="button" class="info" aria-label="What the two percentages mean" aria-describedby="tip3">i</button><span role="tooltip" id="tip3" class="tipbox"><p>Each speaker label shows two percentages. The <b>first number</b> is that speaker's share of the whole object, and all the speakers together add up to 100% (a little under with automatic trims on). The number <b>in brackets</b> is its share within its own layer: the ear-level speakers add up to 100% among themselves, and the height speakers add up to 100% among themselves. For example, "L 25% (50%)" means L plays a quarter of the object, which is half of what the ear-level layer plays.</p></span></span><span>Dolby renderer, allocentric: the room stays fixed and the object moves through it · drag or use arrow keys</span></div>
+<div class="fig top"><svg id="top" tabindex="0" role="img" aria-label="Top view of the room. Drag to move the object."></svg></div>
+</div>
+<div>
+<div class="vh"><h2>Side view</h2><span>drag to move front/back and up/down · seen from the left wall</span></div>
+<div class="fig side"><svg id="side" tabindex="0" role="img" aria-label="Side view of the room. Drag to move the object up or down."></svg></div>
+<p class="small" style="margin:8px 0 0">Speaker labels: <b>share of the whole object</b> (<b>share within its own layer</b>). Ear-level speakers add up to 100% among themselves, and so do the height speakers.</p>
+</div>
+</section>
+
+<aside class="panel">
+<div class="grp">
+<div class="vh"><h2>Layout <span id="lname" class="lbl"></span></h2><span class="tip"><button type="button" class="info" aria-label="About changing the layout" aria-describedby="tip4">i</button><span role="tooltip" id="tip4" class="tipbox"><p>Changing these buttons does not change what plays through your system. Set them to match your own speakers. You can also try a different setup to see how an object would behave in your room if you had it, but don't expect the sound to change. For that, the speaker assignments have to be changed in your AVR.<br><br><b>Important:</b> changing speaker assignments in the AVR can delete your room correction (calibration), so be ready to run it again.</p></span></span></div>
+<div class="lbl">Ear-level speakers</div>
+<div class="row" id="floorSeg">
+<button type="button" id="f7" data-f="7">7.1 floor</button>
+<button type="button" id="f5" data-f="5">5.1 floor</button>
+</div>
+<div class="lbl">Automatic trims</div>
+<div class="row" id="trimSeg">
+<button type="button" id="tOn" data-t="1">On, as the renderer</button>
+<button type="button" id="tOff" data-t="0">Off</button>
+</div>
+<div class="lbl">Height pairs, front to back</div>
+<div class="row pairs" id="pairBtns"></div>
+<div class="row presets" id="presets"></div>
+<div class="badge" id="badge"></div>
+</div>
+
+<div class="grp">
+<h2>Object position</h2>
+<div class="pos">
+<label for="ix">Left – right<input type="number" id="ix" min="-1" max="1" step="0.01"></label>
+<label for="iy">Back – front<input type="number" id="iy" min="-1" max="1" step="0.01"></label>
+<label for="iz">Height<input type="number" id="iz" min="0" max="1" step="0.01"></label>
+</div>
+<div class="row">
+<button type="button" id="fly">Fly back to front</button>
+<button type="button" id="flyb">Fly front to back</button>
+<button type="button" id="circ">Fly in circles</button>
+</div>
+<label class="lbl spd" for="spd">Fly speed <input type="range" id="spd" min="1" max="10" step="0.5" value="6"> <span id="spdv"></span></label>
+<label class="lbl spd" for="snsel" id="snRow" hidden>Sound <select id="snsel"></select></label>
+<div class="getfull" id="getRow" hidden>
+<p><b>Hear it for real.</b> This page has no sound. The full Windows version plays this object as live Dolby Atmos through your receiver.</p>
+<a class="btnlink" id="getLink" href="https://github.com/CSOCSO-FL/Atmos-Room-Panner" target="_blank" rel="noopener">Get the full version on GitHub</a>
+</div>
+<div class="row" id="liveRow" hidden>
+<button type="button" id="snd" aria-pressed="false">Sound ON</button>
+<button type="button" id="sndDir">Sounds folder</button>
+<span class="lbl" id="sndst">checking the Windows app…</span>
+</div>
+<details class="trbl" id="trbl" hidden>
+<summary>Troubleshooting</summary>
+<label class="lbl spd" for="scl">Position scale <input type="range" id="scl" min="0.1" max="5" step="0.05" value="1"> <span id="sclv"></span></label>
+<button type="button" id="sclReset">Reset to 1</button>
+<p class="small">Changes how far the object travels in the sound you hear, live while it plays. 1 is the normal value. It does not change the percentages on the page.</p>
+<label class="lbl spd" for="laysel">Playback <select id="laysel">
+<option value="1">Two layers: upper layer kept inside the clean zone</option>
+<option value="0">One object, as before</option>
+</select></label>
+<p class="small">Two layers splits the sound between a floor object and a ceiling object, like the renderer's up and down split. The ceiling object reaches about half way to the walls (0.52), where the top speakers sit, because sound placed beyond that bleeds into the surrounds. That value is fixed.</p>
+<label class="lbl spd" for="bedsel">Fixed channel test <select id="bedsel">
+<option value="-1">Off: the normal moving object</option>
+<option value="0">Front left (L)</option>
+<option value="1">Front right (R)</option>
+<option value="2">Front centre (C)</option>
+<option value="3">Side left (Ls)</option>
+<option value="4">Side right (Rs)</option>
+<option value="5">Back left (Lrs)</option>
+<option value="6">Back right (Rrs)</option>
+<option value="7">Top front left (front-left height)</option>
+<option value="8">Top front right (front-right height)</option>
+<option value="9">Top back left (rear-left height)</option>
+<option value="10">Top back right (rear-right height)</option>
+</select></label>
+<p class="small">Turn Sound ON, then pick a channel. Only that one speaker should play, with no moving object involved. If another speaker plays too, the bleed is not coming from the moving object. Choose Off to go back.</p>
+</details>
+</div>
+
+<div class="grp">
+<div class="vh"><h2>Where the sound goes</h2><span class="tip r"><button type="button" class="info" aria-label="About the percentages and trims" aria-describedby="tip2">i</button><span role="tooltip" id="tip2" class="tipbox"><p id="trim"></p></span></span></div>
+<p class="sum" id="sum"></p>
+<div class="bars" id="bars"></div>
+</div>
+</aside>
+
+<section class="win" aria-label="Your room, seen from the listening seat">
+<div class="vh"><h2>Your room</h2><span class="tip"><button type="button" class="info" aria-label="What the labels mean" aria-describedby="tip1">i</button><span role="tooltip" id="tip1" class="tipbox"><p>Drag a speaker to where it really is. Under each name: its share of the object, and in brackets its share within its own layer. How to read the distances and angles is explained under the ceiling and ear height boxes.</p></span></span><span>egocentric: you stay in the middle · turn distances on while you move the speakers, and off for a clearer view while you move the object</span></div>
+<div class="fig ego"><svg id="ego" tabindex="0" role="img" aria-label="Your room from above with you in the centre. Drag a speaker to move it, or click it and use the arrow keys to move it 1 inch at a time."></svg></div>
+<div class="egoin">
+<label for="ceil">Ceiling height (in)<input type="number" id="ceil" min="60" max="400" step="1"></label>
+<label for="ear">Ear height (in)<input type="number" id="ear" min="10" max="150" step="1"></label>
+<button type="button" id="egoDet">Hide distances and angles</button>
+<button type="button" id="egoReset">Reset speaker positions</button>
+</div>
+<p class="small" id="egoHint"></p>
+<div class="explain">
+<h3>How to read the numbers</h3>
+<p>You are the dot in the middle, facing the top. Every number is measured from your head.</p>
+<p><b>Front / Back</b> is how far the speaker is in front of you or behind you, measured straight along the front-to-back line, not diagonally.</p>
+<p><b>Side</b> is how far it is out to your left or right of that same centre line, measured straight across. Front/Back and Side are the two sides of a right triangle on the floor, so the direct distance along the floor to the speaker is the diagonal. For example, Back 87" and Side 50" is a speaker 100" away.</p>
+<p><b>H</b> is the horizontal angle, the direction the speaker is in around you: 0° is straight ahead, 90° directly at your side and 180° directly behind. It doesn't say left or right; the speaker's name does.</p>
+<p><b>V</b> is the vertical angle above ear level: 0° at ear level and 90° straight overhead. It comes from the floor distance and the height of the ceiling above your ears (ceiling height minus ear height). With a 96" ceiling and ears at 42", that is 54" up, so a height speaker 100" away on the floor is 28° up.</p>
+<p>Ear-level speakers sit at ear level and height speakers at the ceiling. Walls and room shape don't matter, only where each speaker is compared to you.</p>
+<p><b>Moving a speaker precisely:</b> click it, then press the arrow keys. Each press moves it 1 inch: up and down move it toward the front or back, left and right move it out to the side.</p>
+<p><b>Overlapping labels</b> move to the other side of their speaker, or above or below it, or a little further away with a thin line back to the speaker, so every number stays readable.</p>
+</div>
+</section>
+</div></main>
+
+<section class="band notes"><div class="wrap">
+<div>
+<h2>What the renderer does</h2>
+<ul>
+<li><b>Up or down depends only on height.</b> The height speakers get sin²(π·z/2) of the power and the ear-level speakers the rest. That's the same in every layout.</li>
+<li><b>At most two height pairs play an object:</b> the ones either side of it, front to back. The crossfade between them is equal-power and centred halfway between the pairs. In front of the front pair or behind the back pair, the nearest pair gets 100%.</li>
+<li><b>Pair positions, back to front:</b> Rear Height −1, Top Rear −0.52, Top Middle 0, Top Front +0.52, Front Height +1. With a single pair the label makes no difference.</li>
+<li><b>Left/right on the heights</b> crossfades only between x = −0.52 and +0.52. Further out it is fully on one side.</li>
+<li><b>Automatic trims</b> lower content behind the front or above ear level on smaller layouts. With one height pair the trim is −0.75 dB, with none −1.5 dB, and a 5.1 floor adds −1.5 dB. Switch them off to see the pan on its own.</li>
+</ul>
+</div>
+<div>
+<h2>Limits</h2>
+<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. The badge says when a layout is predicted rather than measured. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
+</div>
+</div></section>
+
+<footer class="band credit"><div class="wrap">
+<p>Special thanks to <b>azzy_mazzy</b>, a member of the AudioScienceReview forum, for creating the basics of this tool.</p>
+<p>Further developed by <b>CSOCSO</b>: audio demo, allocentric and egocentric interactive room, draggable speakers with displayed angles and distances. <a href="https://www.youtube.com/@CSOCSO" target="_blank" rel="noopener">youtube.com/@CSOCSO</a></p>
+</div></footer>
+
+<dialog id="logdlg" aria-labelledby="logh">
+<h2 id="logh">Log</h2>
+<p class="small" id="logpath" style="margin:0"></p>
+<div class="logbox" id="logbox" tabindex="0"></div>
+<div class="row"><button type="button" id="logRef">Refresh</button><button type="button" id="logCopy">Copy</button><button type="button" id="logOpen">Open the file</button><button type="button" id="logClose">Close</button></div>
+</dialog>
+
+<script>
+{
+const K = 155 / 160, YT = 80 / 155;
+const PAIRS = [
+  {k:'F', name:'Front Height', s:'FH', l:'Lfh', r:'Rfh', y:1},
+  {k:'T', name:'Top Front', s:'TF', l:'Ltf', r:'Rtf', y:YT},
+  {k:'M', name:'Top Middle', s:'TM', l:'Ltm', r:'Rtm', y:0},
+  {k:'R', name:'Top Rear', s:'TR', l:'Ltr', r:'Rtr', y:-YT},
+  {k:'H', name:'Rear Height', s:'RH', l:'Lrh', r:'Rrh', y:-1}];
+const PRESETS = [['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR'],['7.1.2',7,'M'],['7.1',7,''],['5.1.4',5,'FH'],['5.1',5,'']];
+const FLOOR_XY = {L:[-1,1], C:[0,1], R:[1,1], Ls:[-1,0], Rs:[1,0], Lrs:[-1,-1], Rrs:[1,-1]};
+const cl = (v,a,b) => Math.min(b, Math.max(a, v));
+const c01 = v => cl(v, 0, 1);
+const s2 = p => Math.sin(Math.PI * c01(p) / 2) ** 2;
+const c2 = p => Math.cos(Math.PI * c01(p) / 2) ** 2;
+const q = (v,n) => Math.ceil(v * n - 0.5) / n;
+
+function pan(st) {
+  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor === 7;
+  const act = PAIRS.filter(p => st.pairs[p.k]);
+  const up = act.length ? s2(Z) : 0, down = 1 - up, g = {};
+  const front = Y > 0 ? s2(Y) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1 - front - rear;
+  const lf = X <= 0 ? c2(X + 1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X + 1) / 2);
+  g.L = down*front*lf; g.C = down*front*(1-lf-rf); g.R = down*front*rf;
+  g.Ls = down*side*lw; g.Rs = down*side*(1-lw);
+  if (f7) { g.Lrs = down*rear*lw; g.Rrs = down*rear*(1-lw); }
+  const lt = c2(cl(X*K,-0.5,0.5) + 0.5), share = {};
+  act.forEach(p => share[p.k] = 0);
+  if (act.length) {
+    const n = act.length;
+    if (Y >= act[0].y) share[act[0].k] = 1;
+    else if (Y <= act[n-1].y) share[act[n-1].k] = 1;
+    else for (let i = 0; i < n - 1; i++) {
+      const a = act[i], b = act[i+1];
+      if (Y <= a.y && Y >= b.y) { const t = (Y - b.y) / (a.y - b.y); share[a.k] = s2(t); share[b.k] = c2(t); break; }
+    }
+  }
+  act.forEach(p => { g[p.l] = up*share[p.k]*lt; g[p.r] = up*share[p.k]*(1-lt); });
+  const base = (f7 ? 0 : -1.5) + (act.length === 0 ? -1.5 : act.length === 1 ? -0.75 : 0);
+  const on = st.trims !== false, w = c01(c01((1 - Y) / 1.2) + c01((Z - 0.2) / 0.8)), tdb = on ? base * w : 0, m = 10 ** (tdb / 10);
+  for (const k in g) g[k] *= m;
+  return {g, act, share, up, down, base, w, tdb, on, X, Y, Z};
+}
+window.atmosPan = pan;
+
+const $ = id => document.getElementById(id);
+const KEY = 'atmos-pan-room-ego-1';
+const DEF = {floor:7, pairs:{F:false,T:true,M:false,R:true,H:false}, x:-0.35, y:0.3, z:0.7, trims:false, ego:{}, ceil:96, ear:42, egoDetail:true};
+let st = JSON.parse(JSON.stringify(DEF));
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pairs) st = Object.assign(st, s); } catch (e) {}
+st.trims = false;   // automatic trims always start Off
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+/* light / dark: follows the system until a button is pressed, then remembers the choice */
+function setTheme(t, remember) {
+  document.documentElement.setAttribute('data-theme', t);
+  $('thLight').setAttribute('aria-pressed', t === 'light'); $('thDark').setAttribute('aria-pressed', t === 'dark');
+  if (remember) { try { localStorage.setItem('atmos-pan-room-theme', t); } catch (e) {} }
+}
+let savedTheme = null; try { savedTheme = localStorage.getItem('atmos-pan-room-theme'); } catch (e) {}
+setTheme(savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'), false);
+$('thLight').addEventListener('click', () => setTheme('light', true));
+$('thDark').addEventListener('click', () => setTheme('dark', true));
+const pct = v => v < 0.0005 ? '' : v > 0.9995 ? '100%' : (v * 100).toFixed(v < 0.1 ? 1 : 0) + '%';
+const db = v => v < 1e-6 ? '–' : (10 * Math.log10(v)).toFixed(1).replace('-', '−') + ' dB';
+const op = v => (0.1 + 0.9 * Math.sqrt(c01(v))).toFixed(3);
+/* share within a speaker's own layer (ear level or heights), shown in parentheses */
+const lp = (v, t) => { const s = t > 0 && v >= 0.0005 ? pct(v / t) : ''; return s ? `(${s})` : ''; };
+const topSvg = $('top'), sideSvg = $('side');
+let gt = null, gs = null, res = null, flyId = 0;
+
+function lines(o, pts) {
+  return pts.filter(p => p.v > 0.004).map(p =>
+    `<line x1="${o[0]}" y1="${o[1]}" x2="${p.x}" y2="${p.y}" stroke="var(${p.up ? '--up' : '--floor'})" stroke-opacity="${(0.25 + 0.6 * Math.sqrt(p.v)).toFixed(2)}" stroke-width="${(1 + 6 * p.v).toFixed(1)}"/>`).join('');
+}
+function drawTop() {
+  const s = topSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  const nar = W < 440, px = nar ? 60 : 116, py = 34;
+  const rw = Math.min(W - 2*px, (H - 2*py) / 1.2), rd = rw * 1.2, ox = (W - rw) / 2, oy = (H - rd) / 2;
+  gt = {ox, oy, rw, rd};
+  const X = x => ox + (x + 1) / 2 * rw, Y = y => oy + (1 - y) / 2 * rd, g = res.g;
+  const dn = Object.keys(FLOOR_XY).reduce((a, k) => a + (g[k] || 0), 0), upT = res.act.reduce((a, p) => a + g[p.l] + g[p.r], 0);
+  let h = `<rect x="${ox}" y="${oy}" width="${rw}" height="${rd}" fill="var(--zone)" stroke="var(--line)" stroke-width="2" rx="4"/>`;
+  h += `<rect x="${X(-0.4)}" y="${oy + 4}" width="${X(0.4) - X(-0.4)}" height="5" fill="var(--mute)" opacity=".45"/><text x="${X(0)}" y="${oy + 26}" text-anchor="middle" class="m">Screen</text>`;
+  h += `<line x1="${X(0)}" y1="${oy + 34}" x2="${X(0)}" y2="${oy + rd}" stroke="var(--line)" stroke-dasharray="3 5"/><line x1="${ox}" y1="${Y(0)}" x2="${ox + rw}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="3 5"/>`;
+  PAIRS.filter(p => !st.pairs[p.k]).forEach(p => [-YT, YT].forEach(sx => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="4" fill="none" stroke="var(--line)" stroke-width="1.5"/>`));
+  const o = [X(res.X), Y(res.Y)], pts = [];
+  for (const k in FLOOR_XY) if (k in g) pts.push({x:X(FLOOR_XY[k][0]), y:Y(FLOOR_XY[k][1]), v:g[k], up:false});
+  res.act.forEach(p => { pts.push({x:X(-YT), y:Y(p.y), v:g[p.l], up:true}); pts.push({x:X(YT), y:Y(p.y), v:g[p.r], up:true}); });
+  h += lines(o, pts);
+  for (const k in FLOOR_XY) {
+    if (!(k in g)) continue;
+    const [fx, fy] = FLOOR_XY[k], x = X(fx), y = Y(fy), t = `${k} ${pct(g[k])} ${lp(g[k], dn)}`.trim();
+    h += `<rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="3" fill="var(--floor)" fill-opacity="${op(g[k])}" stroke="var(--floor)" stroke-width="2"/>`;
+    if (fy === 1) h += `<text x="${x}" y="${y - 18}" text-anchor="middle">${t}</text>`;
+    else if (nar) { const tx = fx < 0 ? x - 16 : x + 16; h += `<text x="${tx}" y="${y - 2}" text-anchor="${fx < 0 ? 'end' : 'start'}">${k}<tspan x="${tx}" dy="15">${pct(g[k]) || '0%'}</tspan>${lp(g[k], dn) ? `<tspan x="${tx}" dy="15">${lp(g[k], dn)}</tspan>` : ''}</text>`; }
+    else h += `<text x="${fx < 0 ? x - 18 : x + 18}" y="${y + 5}" text-anchor="${fx < 0 ? 'end' : 'start'}">${t}</text>`;
+  }
+  res.act.forEach(p => [[p.l, -YT], [p.r, YT]].forEach(([n, sx]) => {
+    const x = X(sx), y = Y(p.y), v = g[n], t = `${n} ${pct(v)} ${lp(v, upT)}`.trim();
+    h += `<circle cx="${x}" cy="${y}" r="12" fill="var(--up)" fill-opacity="${op(v)}" stroke="var(--up)" stroke-width="2"/>`;
+    h += `<text x="${x}" y="${p.k === 'H' ? y - 19 : y + 29}" text-anchor="middle">${t}</text>`;
+  }));
+  h += `<circle cx="${o[0]}" cy="${o[1]}" r="20" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/><circle cx="${o[0]}" cy="${o[1]}" r="10" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>`;
+  s.innerHTML = h;
+}
+function drawSide() {
+  const s = sideSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  const nar = W < 440, px = nar ? 34 : 56, pt = 34, pb = 38;
+  const rd = Math.min(W - 2*px, (H - pt - pb) / 0.42), rh = rd * 0.42, ox = (W - rd) / 2, oy = pt;
+  gs = {ox, oy, rd, rh};
+  const Y = y => ox + (y + 1) / 2 * rd, Z = z => oy + (1 - z) * rh, g = res.g, f7 = st.floor === 7;
+  let h = `<rect x="${ox}" y="${oy}" width="${rd}" height="${rh}" fill="var(--zone)" stroke="var(--line)" stroke-width="2" rx="4"/>`;
+  h += `<text x="${ox - 8}" y="${oy + rh / 2}" text-anchor="end" class="m">${nar ? '' : 'Back'}</text><text x="${ox + rd + 8}" y="${oy + rh / 2}" class="m">${nar ? '' : 'Front'}</text>`;
+  const rows = [[-1, f7 ? ['Lrs','Rrs'] : [], 'Lrs Rrs'], [0, ['Ls','Rs'], 'Ls Rs'], [1, ['L','C','R'], 'L C R']].filter(r => r[1].length);
+  const o = [Y(res.Y), Z(res.Z)], pts = [];
+  rows.forEach(r => pts.push({x:Y(r[0]), y:Z(0), v:r[1].reduce((a, k) => a + g[k], 0), up:false}));
+  res.act.forEach(p => pts.push({x:Y(p.y), y:Z(1), v:g[p.l] + g[p.r], up:true}));
+  const dn = pts.filter(p => !p.up).reduce((a, p) => a + p.v, 0), upT = pts.filter(p => p.up).reduce((a, p) => a + p.v, 0);
+  h += lines(o, pts);
+  rows.forEach((r, i) => {
+    const x = Y(r[0]), v = pts[i].v;
+    h += `<rect x="${x - 10}" y="${Z(0) - 10}" width="20" height="20" rx="3" fill="var(--floor)" fill-opacity="${op(v)}" stroke="var(--floor)" stroke-width="2"/>`;
+    h += `<text x="${x}" y="${Z(0) + 30}" text-anchor="${r[0] === -1 ? 'start' : r[0] === 1 ? 'end' : 'middle'}" dx="${r[0] === -1 ? -10 : r[0] === 1 ? 10 : 0}">${nar ? ((pct(v) || '·') + ' ' + lp(v, dn)).trim() : (r[2] + ' ' + pct(v) + ' ' + lp(v, dn)).trim()}</text>`;
+  });
+  res.act.forEach((p, i) => {
+    const x = Y(p.y), v = pts[rows.length + i].v;
+    h += `<circle cx="${x}" cy="${Z(1)}" r="11" fill="var(--up)" fill-opacity="${op(v)}" stroke="var(--up)" stroke-width="2"/>`;
+    h += `<text x="${x}" y="${Z(1) - 18}" text-anchor="${p.y === -1 ? 'start' : p.y === 1 ? 'end' : 'middle'}" dx="${p.y === -1 ? -10 : p.y === 1 ? 10 : 0}">${nar ? (pct(v) + ' ' + lp(v, upT)).trim() : (p.s + ' ' + pct(v) + ' ' + lp(v, upT)).trim()}</text>`;
+  });
+  h += `<circle cx="${o[0]}" cy="${o[1]}" r="18" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/><circle cx="${o[0]}" cy="${o[1]}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>`;
+  s.innerHTML = h;
+}
+
+/* ---- egocentric window: listener in the middle, speakers draggable, distance and angles read out ---- */
+const egoSvg = $('ego');
+const EGO_DEF = {L:[-30,100], C:[0,100], R:[30,100], Ls:[-90,100], Rs:[90,100], Lrs:[-150,100], Rrs:[150,100],
+  Lfh:[-30,100], Rfh:[30,100], Ltf:[-45,60], Rtf:[45,60], Ltm:[-90,40], Rtm:[90,40], Ltr:[-135,60], Rtr:[135,60], Lrh:[-150,100], Rrh:[150,100]};
+const egoPos = n => {   // [azimuth in degrees, horizontal distance in inches]; azimuth 0 front, + right, 180 back
+  const o = st.ego && st.ego[n]; if (o) return [o.az, o.r];
+  if (st.floor === 5 && (n === 'Ls' || n === 'Rs')) return [n === 'Ls' ? -110 : 110, 100];
+  return EGO_DEF[n];
+};
+let ge = null, egoHit = [], egoDrag = null, egoSel = null;
+function drawEgo() {
+  const s = egoSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  ['ceil', 'ear'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = st[id]; });
+  const nar = W < 440, RMAX = 150, cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - (nar ? 64 : 104)) / RMAX;
+  ge = {cx, cy, sc, RMAX, W, H};
+  const detail = st.egoDetail !== false;   // false: names and percentages only
+  $('egoDet').textContent = detail ? 'Hide distances and angles' : 'Show distances and angles';
+  $('egoHint').textContent = egoSel ? `${egoSel} selected. Each arrow key press moves it 1 inch (up and down: front and back, left and right: side). Esc to deselect.` : 'Drag a speaker, or click it and press the arrow keys to move it 1 inch at a time.';
+  const g = res.g, up3 = Math.max(1, st.ceil - st.ear);   // height of the ceiling above ear level
+  const dn = Object.keys(FLOOR_XY).reduce((a, k) => a + (g[k] || 0), 0), upT = res.act.reduce((a, p) => a + g[p.l] + g[p.r], 0);
+  const sp = [];
+  Object.keys(FLOOR_XY).filter(k => k in g).forEach(k => sp.push({n:k, up:false}));
+  res.act.forEach(p => { sp.push({n:p.l, up:true}); sp.push({n:p.r, up:true}); });
+  sp.forEach(p => {
+    const [az, r0] = egoPos(p.n), a = az * Math.PI / 180, hh = p.up ? up3 : 0;
+    const lim = Math.min((W / 2 - 14) / Math.max(1e-6, Math.abs(Math.sin(a)) * sc), (H / 2 - 14) / Math.max(1e-6, Math.abs(Math.cos(a)) * sc));
+    const r = Math.min(r0, lim);   // keep inside the picture if the window gets smaller
+    p.az = az; p.x = cx + r * Math.sin(a) * sc; p.y = cy - r * Math.cos(a) * sc; p.v = g[p.n];
+    p.dy = r * Math.cos(a); p.dx = r * Math.sin(a);   // flat-plane distances: + front / + right of the listener
+    p.V = Math.atan2(hh, r) * 180 / Math.PI;   // angle above ear level
+  });
+  let h = '';
+  [50, 100, 150].forEach(r => h += `<circle cx="${cx}" cy="${cy}" r="${r * sc}" fill="none" stroke="var(--line)" stroke-dasharray="3 5"/><text x="${cx + 4}" y="${cy - r * sc - 3}" class="m">${r}&quot;</text>`);
+  h += `<line x1="${cx}" y1="14" x2="${cx}" y2="${H - 14}" stroke="var(--line)" stroke-dasharray="3 5"/><line x1="14" y1="${cy}" x2="${W - 14}" y2="${cy}" stroke="var(--line)" stroke-dasharray="3 5"/>`;
+  h += `<text x="${cx}" y="14" text-anchor="middle" class="m">Front</text><text x="${cx}" y="${H - 4}" text-anchor="middle" class="m">Back</text>`;
+  h += lines([cx, cy], sp);
+  h += `<circle cx="${cx}" cy="${cy}" r="10" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/><path d="M${cx} ${cy - 22} L${cx + 7} ${cy - 10} L${cx - 7} ${cy - 10} Z" fill="var(--ink)"/>`;
+  /* labels: each speaker tries the side it prefers, then the other side, below, above and the corners,
+     and takes the first spot that does not cover another label or speaker */
+  const LHT = nar ? 13 : 15, CW = nar ? 5.6 : 6.6, BH = (detail ? 3 : 1) * LHT + 3;   // smaller text on a phone
+  sp.forEach(p => {
+    p.l1 = `${p.n} ${pct(p.v)} ${lp(p.v, p.up ? upT : dn)}`.trim();
+    p.l2 = `${p.dy >= 0 ? 'Front' : 'Back'} ${Math.round(Math.abs(p.dy))}" · Side ${Math.round(Math.abs(p.dx))}"`;
+    p.l3 = `H ${Math.round(Math.abs(p.az))}° · V ${Math.round(p.V)}°`;
+    p.w = (detail ? Math.max(15, p.l1.length, p.l2.length, p.l3.length) : Math.max(13, p.l1.length)) * CW + 6;   // fixed minimum so labels don't flip as the shares change
+  });
+  const ov = (m, n) => Math.max(0, Math.min(m.x1, n.x1) - Math.max(m.x0, n.x0)) * Math.max(0, Math.min(m.y1, n.y1) - Math.max(m.y0, n.y0));
+  const obst = sp.map(p => ({n:p.n, x0:p.x - 14, y0:p.y - 14, x1:p.x + 14, y1:p.y + 14}));
+  obst.push({n:'you', x0:cx - 12, y0:cy - 24, x1:cx + 12, y1:cy + 12}, {n:'front', x0:cx - 26, y0:1, x1:cx + 26, y1:19}, {n:'back', x0:cx - 24, y0:H - 19, x1:cx + 24, y1:H - 1});
+  const placed = [];
+  sp.slice().sort((m, n) => Math.hypot(m.x - cx, m.y - cy) - Math.hypot(n.x - cx, n.y - cy)).forEach(p => {   // crowded centre first
+    const x = p.x, y = p.y, w = p.w;
+    const mk = (tx, ty, anc) => { const x0 = anc === 'end' ? tx - w : anc === 'middle' ? tx - w / 2 : tx; return {tx, ty, anc, x0, x1:x0 + w, y0:ty - 12, y1:ty - 12 + BH}; };
+    const mc = (qx, qy) => ({tx:qx, ty:qy - BH / 2 + 12, anc:'middle', x0:qx - w / 2, x1:qx + w / 2, y0:qy - BH / 2, y1:qy + BH / 2});
+    const ty0 = detail ? y - 8 : y + 5;
+    const C = {R:mk(x + 18, ty0, 'start'), L:mk(x - 18, ty0, 'end'), B:mk(x, y + 30, 'middle'), T:mk(x, y - 3 - BH, 'middle'),
+      RB:mk(x + 16, y + 30, 'start'), LB:mk(x - 16, y + 30, 'end'), RT:mk(x + 16, y - 3 - BH, 'start'), LT:mk(x - 16, y - 3 - BH, 'end')};
+    const out = Math.abs(x - cx) > 28, left = x < cx;
+    const order = out ? (left ? ['L','R','B','T','LB','LT','RB','RT'] : ['R','L','B','T','RB','RT','LB','LT']) : ['B','T','R','L','RB','LB','RT','LT'];
+    const cands = order.map(k => C[k]);
+    const phi = Math.atan2(y - cy, x - cx);   // then try further away, starting outward from the centre
+    [1, 1.4, 1.8, 2.2, 2.7, 3.3, 4, 5, 6.5].forEach(f => [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].forEach(i => {
+      const th = phi + i * Math.PI / 8;
+      cands.push(mc(x + Math.cos(th) * (w / 2 + 14) * f, y + Math.sin(th) * (BH / 2 + 14) * f));
+    }));
+    let best = null, bs = Infinity;
+    for (const c of cands) {
+      let sc = 0;
+      placed.forEach(q => sc += ov(c, q));
+      obst.forEach(o => { if (o.n !== p.n) sc += 2 * ov(c, o); });
+      sc += (Math.max(0, -c.x0) + Math.max(0, c.x1 - W)) * 48 + (Math.max(0, -c.y0) + Math.max(0, c.y1 - H)) * w;   // keep inside the picture
+      if (sc < bs - 0.5) { bs = sc; best = c; if (sc === 0) break; }
+    }
+    p.lab = best; placed.push(best);
+    const nx = Math.min(best.x1, Math.max(best.x0, x)), ny = Math.min(best.y1, Math.max(best.y0, y));
+    if (Math.hypot(nx - x, ny - y) > 24) p.lead = {x1:x, y1:y, x2:nx, y2:ny};   // thin line back to the speaker when the label sits further away
+  });
+  sp.forEach(p => { if (p.lead) h += `<line x1="${p.lead.x1}" y1="${p.lead.y1}" x2="${p.lead.x2}" y2="${p.lead.y2}" stroke="var(--mute)" stroke-opacity=".6" stroke-width="1"/>`; });
+  sp.forEach(p => {
+    if (p.n === egoSel) h += `<circle cx="${p.x}" cy="${p.y}" r="19" fill="none" stroke="var(--ink)" stroke-width="2" stroke-dasharray="4 3"/>`;
+    h += p.up
+      ? `<circle cx="${p.x}" cy="${p.y}" r="12" fill="var(--up)" fill-opacity="${op(p.v)}" stroke="var(--up)" stroke-width="2"/>`
+      : `<rect x="${p.x - 11}" y="${p.y - 11}" width="22" height="22" rx="3" fill="var(--floor)" fill-opacity="${op(p.v)}" stroke="var(--floor)" stroke-width="2"/>`;
+  });
+  sp.forEach(p => {
+    const t = p.lab;
+    h += `<text x="${t.tx}" y="${t.ty}" text-anchor="${t.anc}" style="font-size:${nar ? 11 : 13}px">${p.l1}${detail ? `<tspan x="${t.tx}" dy="${LHT}" fill="var(--mute)">${p.l2}</tspan><tspan x="${t.tx}" dy="${LHT}" fill="var(--mute)">${p.l3}</tspan>` : ''}</text>`;
+  });
+  egoHit = sp.map(p => ({n:p.n, x:p.x, y:p.y}));
+  s.innerHTML = h;
+}
+egoSvg.addEventListener('pointerdown', e => {
+  if (!ge) return;
+  const r = egoSvg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  let best = null, bd = 30;
+  egoHit.forEach(p => { const d = Math.hypot(p.x - mx, p.y - my); if (d < bd) { bd = d; best = p.n; } });
+  if (best) e.preventDefault();
+  egoSel = best;   // the clicked speaker stays selected for the arrow keys; clicking empty space deselects
+  if (best) { egoDrag = best; egoSvg.setPointerCapture(e.pointerId); }
+  egoSvg.focus({preventScroll:true}); drawEgo();
+});
+egoSvg.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { egoSel = null; drawEgo(); return; }
+  const step = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, 1], ArrowDown:[0, -1]}[e.key];
+  if (!step || !egoSel || !ge) return;
+  e.preventDefault();
+  const [az, r] = egoPos(egoSel), a = az * Math.PI / 180;
+  const lx = (ge.W / 2 - 14) / ge.sc, ly = (ge.H / 2 - 14) / ge.sc;   // the edge of the picture, in inches
+  const dx = cl(r * Math.sin(a) + step[0], -lx, lx), dy = cl(r * Math.cos(a) + step[1], -ly, ly);   // one press = 1 inch
+  st.ego = st.ego || {}; st.ego[egoSel] = {az: Math.atan2(dx, dy) * 180 / Math.PI, r: Math.max(5, Math.hypot(dx, dy))};
+  drawEgo(); save();
+});
+egoSvg.addEventListener('pointermove', e => {
+  if (!egoDrag || !ge) return;
+  const bb = egoSvg.getBoundingClientRect(), mx = cl(e.clientX - bb.left, 14, ge.W - 14), my = cl(e.clientY - bb.top, 14, ge.H - 14);   // the whole picture is the boundary
+  const dx = (mx - ge.cx) / ge.sc, dy = (ge.cy - my) / ge.sc;
+  st.ego = st.ego || {}; st.ego[egoDrag] = {az: Math.atan2(dx, dy) * 180 / Math.PI, r: Math.max(5, Math.hypot(dx, dy))};
+  drawEgo(); save();
+});
+const egoOff = () => { egoDrag = null; };
+egoSvg.addEventListener('pointerup', egoOff); egoSvg.addEventListener('pointercancel', egoOff);
+[['ceil', 60, 400], ['ear', 10, 150]].forEach(([id, a, b]) => $(id).addEventListener('input', () => { const v = parseFloat($(id).value); if (isFinite(v)) { st[id] = cl(v, a, b); drawEgo(); save(); } }));
+$('egoReset').addEventListener('click', () => { st.ego = {}; drawEgo(); save(); });
+$('egoDet').addEventListener('click', () => { st.egoDetail = st.egoDetail === false; drawEgo(); save(); });
+
+function measured() {
+  const n = PAIRS.filter(p => st.pairs[p.k]).length, P = st.pairs;
+  if (st.floor === 7) return n <= 4 ? 1 : 0;
+  return n <= 1 || (n === 2 && ((P.F && P.H) || (P.T && P.R))) ? 1 : 0;
+}
+function panel() {
+  const act = res.act, n = act.length;
+  $('lname').textContent = `${st.floor}.1${n ? '.' + 2 * n : ''}`;
+  $('f7').setAttribute('aria-pressed', st.floor === 7); $('f5').setAttribute('aria-pressed', st.floor === 5);
+  PAIRS.forEach(p => $('p' + p.k).setAttribute('aria-pressed', !!st.pairs[p.k]));
+  $('tOn').setAttribute('aria-pressed', res.on); $('tOff').setAttribute('aria-pressed', !res.on);
+  $('badge').innerHTML = measured()
+    ? '<b>Measured layout.</b> These shares match the renderer\'s own output.'
+    : `<b>Predicted.</b> This layout wasn't captured${n === 5 ? ' (all five pairs need 18 outputs)' : ''}; it follows the same rules.`;
+  const live = act.filter(p => res.share[p.k] > 0.0005);
+  $('sum').innerHTML = `Ear level <b>${pct(res.down) || '0%'}</b> · height speakers <b>${pct(res.up) || '0%'}</b>` +
+    (n ? ` · heights from ${live.map(p => p.name).join(' + ') || '–'}` : ' · no height speakers, so everything stays at ear level');
+  const rowsH = [];
+  const row = (k, up) => { const v = res.g[k]; return `<div class="bar${up ? ' up' : ''}${v < 0.0005 ? ' off' : ''}"><span class="n">${k}</span><span class="track"><span class="fill" style="display:block;width:${(c01(v) * 100).toFixed(1)}%"></span></span><span class="v">${pct(v) || '0%'}</span><span class="d">${db(v)}</span></div>`; };
+  Object.keys(FLOOR_XY).filter(k => k in res.g).forEach(k => rowsH.push(row(k, false)));
+  if (n) rowsH.push('<div class="sep"></div>');
+  act.forEach(p => { rowsH.push(row(p.l, true)); rowsH.push(row(p.r, true)); });
+  $('bars').innerHTML = rowsH.join('');
+  $('trim').textContent = res.base === 0
+    ? 'No automatic trim on this layout. Percent is the share of the object\'s power; dB is that share as a level.'
+    : !res.on ? `Automatic trims are off. The renderer would lower this position by ${(-res.base * res.w).toFixed(2)} dB on this layout; the shares above leave that out, so they add up to 100%.`
+    : `Automatic trim here ${res.tdb.toFixed(2).replace('-', '−')} dB: the layout trim of ${res.base.toString().replace('-', '−')} dB applied at ${Math.round(res.w * 100)}% at this position. Shares above include it.`;
+  [['ix','x'],['iy','y'],['iz','z']].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = st[k].toFixed(2); });
+}
+function update() { res = pan(st); drawTop(); drawSide(); drawEgo(); panel(); save(); send(); }
+
+$('pairBtns').innerHTML = PAIRS.map(p => `<button type="button" id="p${p.k}" title="${p.name} (${p.l}/${p.r})">${p.name}</button>`).join('');
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join('');
+PAIRS.forEach(p => $('p' + p.k).addEventListener('click', () => { st.pairs[p.k] = !st.pairs[p.k]; update(); }));
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS[+b.dataset.i]; st.floor = p[1]; PAIRS.forEach(x => st.pairs[x.k] = p[2].includes(x.k)); update(); });
+$('floorSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.floor = +b.dataset.f; update(); } });
+$('trimSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.trims = b.dataset.t === '1'; update(); } });
+[['ix','x',-1,1],['iy','y',-1,1],['iz','z',0,1]].forEach(([id, k, a, b]) => $(id).addEventListener('input', () => { const v = parseFloat($(id).value); if (isFinite(v)) { st[k] = cl(v, a, b); update(); } }));
+
+function drag(svg, set) {
+  let on = false;
+  const go = e => { const r = svg.getBoundingClientRect(); set(e.clientX - r.left, e.clientY - r.top); update(); };
+  svg.addEventListener('pointerdown', e => { stopFly(); on = true; svg.setPointerCapture(e.pointerId); go(e); });
+  svg.addEventListener('pointermove', e => { if (on) go(e); });
+  const off = () => { on = false; };
+  svg.addEventListener('pointerup', off); svg.addEventListener('pointercancel', off);
+}
+drag(topSvg, (mx, my) => { if (!gt) return; st.x = cl((mx - gt.ox) / gt.rw * 2 - 1, -1, 1); st.y = cl(1 - (my - gt.oy) / gt.rd * 2, -1, 1); });
+drag(sideSvg, (mx, my) => { if (!gs) return; st.y = cl((mx - gs.ox) / gs.rd * 2 - 1, -1, 1); st.z = cl(1 - (my - gs.oy) / gs.rh, 0, 1); });
+const keys = (svg, map) => svg.addEventListener('keydown', e => { const m = map[e.key]; if (!m) return; e.preventDefault(); stopFly(); const [k, d, a, b] = m; st[k] = cl(+(st[k] + d).toFixed(3), a, b); update(); });
+keys(topSvg, {ArrowLeft:['x',-0.05,-1,1], ArrowRight:['x',0.05,-1,1], ArrowUp:['y',0.05,-1,1], ArrowDown:['y',-0.05,-1,1]});
+keys(sideSvg, {ArrowLeft:['y',-0.05,-1,1], ArrowRight:['y',0.05,-1,1], ArrowUp:['z',0.05,0,1], ArrowDown:['z',-0.05,0,1]});
+
+let flyDir = 0;
+const flyDur = () => 11 - +$('spd').value;   // seconds per pass: slider 1 = 10 s (slowest), 10 = 1 s (fastest)
+const showSpd = () => { $('spdv').textContent = flyDur().toFixed(1) + ' s per pass / lap'; };
+function stopFly() {
+  if (flyId) { cancelAnimationFrame(flyId); flyId = 0; }
+  flyDir = 0; $('fly').textContent = 'Fly back to front'; $('flyb').textContent = 'Fly front to back'; $('circ').textContent = 'Fly in circles';
+}
+function startFly(dir) {   // dir 1: back to front, -1: front to back
+  if (flyDir === dir) { stopFly(); return; }
+  stopFly();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { st.y = dir === 1 ? 1 : -1; update(); return; }
+  flyDir = dir; $(dir === 1 ? 'fly' : 'flyb').textContent = 'Stop';
+  let u = 0, last = performance.now();
+  const step = t => {
+    u = Math.min(1, u + (t - last) / 1000 / flyDur()); last = t;   // speed can be changed mid-flight
+    st.y = dir === 1 ? -1 + 2 * u : 1 - 2 * u; update();
+    if (u < 1) flyId = requestAnimationFrame(step); else stopFly();
+  };
+  flyId = requestAnimationFrame(step);
+}
+$('fly').addEventListener('click', () => startFly(1));
+$('flyb').addEventListener('click', () => startFly(-1));
+/* endless oval lap around the listening position at the current height; one lap = the speed setting */
+function startCircle() {
+  if (flyDir === 2) { stopFly(); return; }
+  stopFly();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const RX = 0.85, RY = 0.95;   // oval: a little narrower than it is deep, like the room
+  flyDir = 2; $('circ').textContent = 'Stop';
+  let a = Math.atan2(st.x / RX, st.y / RY) / (2 * Math.PI), last = performance.now();   // start from the nearest point of the oval
+  const step = t => {
+    a = (a + (t - last) / 1000 / flyDur()) % 1; last = t;
+    const th = 2 * Math.PI * a; st.x = RX * Math.sin(th); st.y = RY * Math.cos(th); update();
+    flyId = requestAnimationFrame(step);
+  };
+  flyId = requestAnimationFrame(step);
+}
+$('circ').addEventListener('click', startCircle);
+$('spd').addEventListener('input', showSpd); showSpd();
+
+/* live link to AtmosPanner.exe (only when this page is served from localhost) */
+const isLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+let live = false, lastSend = 0, pend = 0;
+function send() {
+  if (!isLocal || !live || !res) return;
+  const t = performance.now();
+  if (t - lastSend < 40) { if (!pend) pend = setTimeout(() => { pend = 0; send(); }, 40); return; }
+  lastSend = t;
+  fetch(`/pos?x=${res.X}&y=${res.Y}&z=${res.Z}`, {cache: 'no-store'}).catch(() => {});
+}
+if (!isLocal) $('getRow').hidden = false;
+if (isLocal) {
+  $('appBtns').hidden = false;
+  $('liveRow').hidden = false; $('snRow').hidden = false; $('trbl').hidden = false;
+  const sclShow = () => { $('sclv').textContent = (+$('scl').value).toFixed(2) + '×'; };
+  let sclTimer = 0;
+  const sclPush = () => fetch('/scale?v=' + $('scl').value, {cache: 'no-store'}).catch(() => {});
+  $('scl').addEventListener('input', () => { sclShow(); clearTimeout(sclTimer); sclTimer = setTimeout(sclPush, 60); });
+  $('sclReset').addEventListener('click', () => { $('scl').value = 1; sclShow(); sclPush(); });
+  sclShow(); sclPush();   // the app starts at 1 and so does the slider
+  const layPush = () => fetch('/layers?v=' + $('laysel').value, {cache: 'no-store'}).catch(() => {});
+  $('laysel').addEventListener('change', layPush);
+  layPush();   // the app and the page always start on the same value
+  const bedPush = () => fetch('/bed?i=' + $('bedsel').value, {cache: 'no-store'}).catch(() => {});
+  $('bedsel').addEventListener('change', bedPush);
+  bedPush();   // always start on the normal moving object
+  fetch('/sounds', {cache: 'no-store'}).then(r => r.json()).then(a => {
+    $('snsel').innerHTML = a.map((n, i) => [n, i]).filter(([n]) => n !== 'Helicopter').map(([n, i]) => `<option value="${i}">${n}</option>`).join('');   // hides the built-in synthesized helicopter; WAV files keep their own indexes
+    fetch('/sound?i=0', {cache: 'no-store'}).catch(() => {});
+  }).catch(() => {});
+  $('snsel').addEventListener('change', () => fetch('/sound?i=' + $('snsel').value, {cache: 'no-store'}).catch(() => {}));
+  $('snd').addEventListener('click', () => {
+    live = !live; $('snd').setAttribute('aria-pressed', live); $('snd').textContent = live ? 'Sound OFF' : 'Sound ON';
+    if (live) { lastSend = 0; send(); }
+    fetch(`/play?on=${live ? 1 : 0}`, {cache: 'no-store'}).catch(() => {});
+  });
+  const poll = () => fetch('/status', {cache: 'no-store'}).then(r => r.json()).then(j => {
+    Array.prototype.forEach.call($('bedsel').options, o => { const i = +o.value; o.disabled = i >= 0 && !((j.bedmask >> i) & 1); });
+    $('logDot').hidden = !(j.issues > j.seen);
+    $('sndst').textContent = j.state === 1 ? `Connected, ${j.dynamic} dynamic objects available. Start with the receiver volume low.`
+      : j.state === 2 ? 'Windows spatial sound is off: set the HDMI device to Dolby Atmos for home theater, then restart the app.'
+      : j.state === 3 ? 'Audio error 0x' + (j.hr >>> 0).toString(16) + '. Open the Log for details.' : 'Starting…';
+  }).catch(() => { $('sndst').textContent = 'The Windows app is not running.'; });
+  poll(); setInterval(poll, 3000);
+  /* log window and quit */
+  const showLog = () => fetch('/log', {cache: 'no-store'}).then(r => r.json()).then(j => {
+    $('logpath').textContent = j.path;
+    const box = $('logbox'); box.textContent = '';
+    j.text.split('\n').forEach(line => {
+      if (!line) return;
+      const s = document.createElement('div'); s.textContent = line;
+      if (line.indexOf('  ERROR  ') > -1) s.className = 'e'; else if (line.indexOf('  WARN   ') > -1) s.className = 'w';
+      box.appendChild(s);
+    });
+    box.scrollTop = box.scrollHeight; poll();
+  }).catch(() => { $('logbox').textContent = 'The Windows app is not running.'; });
+  $('logBtn').addEventListener('click', () => { $('logdlg').showModal(); showLog(); });
+  $('logRef').addEventListener('click', showLog);
+  $('logClose').addEventListener('click', () => $('logdlg').close());
+  $('logOpen').addEventListener('click', () => fetch('/openlog', {cache: 'no-store'}).catch(() => {}));
+  $('logCopy').addEventListener('click', () => { try { navigator.clipboard.writeText($('logbox').innerText); $('logCopy').textContent = 'Copied'; setTimeout(() => { $('logCopy').textContent = 'Copy'; }, 1500); } catch (e) {} });
+  $('sndDir').addEventListener('click', () => fetch('/opensounds', {cache: 'no-store'}).catch(() => {}));
+  let quitArm = 0;
+  $('quitBtn').addEventListener('click', () => {
+    if (!quitArm) { quitArm = setTimeout(() => { quitArm = 0; $('quitBtn').textContent = 'Quit app'; }, 4000); $('quitBtn').textContent = 'Click again to quit'; return; }
+    fetch('/quit', {cache: 'no-store'}).catch(() => {}); $('quitBtn').textContent = 'Quit';
+  });
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement && document.activeElement.classList.contains('info')) document.activeElement.blur(); });
+const ro = new ResizeObserver(() => { drawTop(); drawSide(); drawEgo(); });
+ro.observe(topSvg); ro.observe(sideSvg); ro.observe(egoSvg);
+update();
+}
+</script>
+</body>
+</html>
