@@ -89,6 +89,7 @@ button[aria-pressed=true]{background:var(--floor);border-color:var(--floor);colo
 .lbl{font-size:14px;color:var(--mute)}
 .badge{font-size:14px;padding:8px 10px;border-radius:6px;background:var(--zone);border-left:0}
 .badge b{font-weight:600}
+.badge:empty{display:none}
 .pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pos label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
 input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 8px;width:100%;font-variant-numeric:tabular-nums}
@@ -293,7 +294,7 @@ dialog h2{margin-bottom:8px}
 </div>
 <div>
 <h2>Limits</h2>
-<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. The badge says when a layout is predicted rather than measured. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
+<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. Layouts that were not captured are calculated with the same rules. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
 </div>
 </div></section>
 
@@ -619,9 +620,7 @@ function panel() {
     : fx.state === 'same' ? 'Same pairs as assigned, so nothing changes.'
     : `<b>Faux on.</b> ${nm(act)} pan like ${nm(fx.em)}. Dashed rings: where those pairs would sit. Dashed dot: where the renderer is told the object is (${res.Y.toFixed(2)} becomes ${res.Yp.toFixed(2)}). Ear level and left-right are unchanged.`;
   $('tOn').setAttribute('aria-pressed', res.on); $('tOff').setAttribute('aria-pressed', !res.on);
-  $('badge').innerHTML = res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : measured()
-    ? '<b>Measured layout.</b> These shares match the renderer\'s own output.'
-    : `<b>Predicted.</b> This layout wasn't captured${n === 5 ? ' (all five pairs need 18 outputs)' : ''}; it follows the same rules.`;
+  $('badge').innerHTML = res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '';
   const live = act.filter(p => res.share[p.k] > 0.0005);
   $('sum').innerHTML = `Ear level <b>${pct(res.down) || '0%'}</b> · height speakers <b>${pct(res.up) || '0%'}</b>` +
     (n ? ` · heights from ${live.map(p => p.name).join(' + ') || '–'}` : ' · no height speakers, so everything stays at ear level');
