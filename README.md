@@ -49,7 +49,7 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 - Changing the layout buttons on the page does not change what plays. Speaker assignment is set in your AVR, and changing it can delete your room correction.
 
 ## Credits
-Special thanks to **azzy_mazzy**, a member of the AudioScienceReview forum, for creating the basics of this tool.
+Special thanks to **azzy_mazzy** (AudioScienceReview forum), who measured how the Dolby Atmos Renderer 5.5.1 pans an object, built the panning model from those measurements, and created the original interactive panning room.
 
 Further developed by **CSOCSO**: audio demo, allocentric and egocentric interactive room, draggable speakers with displayed angles and distances, Faux panner (Experimental). [youtube.com/@CSOCSO](https://www.youtube.com/@CSOCSO)
 
