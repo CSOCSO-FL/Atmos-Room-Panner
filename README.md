@@ -53,4 +53,4 @@ Special thanks to **azzy_mazzy** (AudioScienceReview forum), who measured how th
 
 Further developed by **CSOCSO**: audio demo, allocentric and egocentric interactive room, draggable speakers with displayed angles and distances, Faux panner (Experimental). [youtube.com/@CSOCSO](https://www.youtube.com/@CSOCSO)
 
-MIT License, see `LICENSE`. Please keep the credits if you share or modify this.
+MIT License, Copyright (c) 2026 CSOCSO and azzy_mazzy, see `LICENSE`. Please keep the credits if you share or modify this.
