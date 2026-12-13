@@ -135,6 +135,18 @@ dialog h2{margin-bottom:8px}
 .fig.top,.fig.side{width:min(100%,max(440px,calc((100vh - 250px)/1.5)))}
 .fig.ego{width:min(100%,max(440px,calc((100vh - 400px)/1.08)))}
 }
+/* medium-wide windows: Top view and Your room side by side, sized to the window height, controls below */
+@media(min-width:1100px) and (max-width:1699px){
+.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.main>.views{grid-column:1;grid-row:1}
+.main>.win{grid-column:2;grid-row:1 / span 2}
+.main>.panel{grid-column:1;grid-row:2}
+.fig.top,.fig.side,.fig.ego{width:min(100%,max(340px,calc((100vh - 215px)/1.08)))}
+.strip{padding-block:12px 10px}
+.strip h1{font-size:30px}
+.strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
+.band{padding-block:14px}
+}
 @media(min-width:1700px){
 .main{align-items:start;gap:22px 32px}
 .strip{padding-block:12px 10px}
