@@ -61,7 +61,7 @@ static const float SCALE = 1.0f;    // page units -> Windows metres. Tune this b
 // If front and back sound swapped, flip the sign on winZ below.
 // --------------------------------------------------------------------------------------
 
-static std::atomic<float> gX{0.f}, gY{0.f}, gZ{0.f};
+static std::atomic<float> gX{0.f}, gY{0.f}, gZ{0.f}, gCY{0.f};   // gCY: front-back position of the ceiling layer (the page's faux panner changes it; otherwise it equals gY)
 static std::atomic<bool>  gPlay{false};
 static std::atomic<int>   gSound{0};   // 0 bursts, 1 helicopter, 2 steady noise, 3+ = WAV files
 static std::atomic<float> gGainA{GAIN}, gScaleA{SCALE};   // changed live from the page
@@ -306,6 +306,7 @@ static int AudioMain() {
             const float x = std::clamp(gX.load(), -1.f, 1.f);
             const float y = std::clamp(gY.load(), -1.f, 1.f);
             const float z = std::clamp(gZ.load(), 0.f, 1.f);
+            const float cy = std::clamp(gCY.load(), -1.f, 1.f);
             const float sc = std::clamp(gScaleA.load(), 0.1f, 5.f);
             const bool two = gLayers.load() != 0 && obj2;
             const float U = UPPER;
@@ -322,7 +323,7 @@ static int AudioMain() {
             };
             if (two) {
                 fill(obj,  gDn, x * sc,     0.f,  -y * sc);        // floor layer: full width, ear level
-                fill(obj2, gUp, x * U * sc, 1.f * sc, -y * U * sc);   // ceiling layer: kept inside the clean zone
+                fill(obj2, gUp, x * U * sc, 1.f * sc, -cy * U * sc);   // ceiling layer: kept inside the clean zone
             } else {
                 fill(obj, 1.f, x * sc, z * sc, -y * sc);            // one object, as before
                 fill(obj2, 0.f, 0.f, 0.f, 0.f);
@@ -363,6 +364,12 @@ static void LoadSoundsFrom(const std::string& folder) {
         if (ext != ".wav") continue;
         Wav w; w.name = it->path().filename().string();
         if (w.name.rfind("._", 0) == 0) continue;   // macOS leftovers, not real sounds
+        {   // the same file name in both sounds folders is listed once (the AppData folder is read first)
+            std::string lo = w.name; for (char& c : lo) c = (char)tolower((unsigned char)c);
+            bool dup = false;
+            for (const Wav& o : gWavs) { std::string on = o.name; for (char& c : on) c = (char)tolower((unsigned char)c); if (on == lo) { dup = true; break; } }
+            if (dup) { Log(0, "Skipped duplicate: %s (already loaded from another sounds folder)", w.name.c_str()); continue; }
+        }
         if (LoadWav(it->path().string(), w.s)) { Log(0, "Loaded sound: %s", w.name.c_str()); gWavs.push_back(std::move(w)); }
         else Log(1, "Skipped (unsupported WAV): %s. Use 16, 24 or 32-bit PCM or 32-bit float.", w.name.c_str());
     }
@@ -389,6 +396,8 @@ static void Reply(SOCKET c, const char* status, const char* type, const std::str
     send(c, h.data(), (int)h.size(), 0);
     if (!body.empty()) send(c, body.data(), (int)body.size(), 0);
 }
+static std::atomic<ULONGLONG> gByeAt{0};   // set when the page says it was closed; any later request cancels it (page reload)
+
 static void HttpServer() {
     WSADATA w; WSAStartup(MAKEWORD(2, 2), &w);
     SOCKET ls = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -410,12 +419,17 @@ static void HttpServer() {
         size_t qm = target.find('?');
         if (qm != std::string::npos) { path = target.substr(0, qm); query = target.substr(qm + 1); }
 
-        if (path == "/" || path == "/index.html") {
+        if (path != "/bye") gByeAt = 0;   // the page is still there (or came back after a reload)
+        if (path == "/bye") {   // the page was closed: stop the sound now, quit unless the page comes back within a few seconds
+            gPlay = false; gByeAt = GetTickCount64();
+            Reply(c, "200 OK", "text/plain", "ok");
+        } else if (path == "/" || path == "/index.html") {
             Reply(c, "200 OK", "text/html; charset=utf-8", std::string((const char*)kPage, kPageLen));
         } else if (path == "/pos") {
             gX = (float)atof(QueryVal(query, "x").c_str());
             gY = (float)atof(QueryVal(query, "y").c_str());
             gZ = (float)atof(QueryVal(query, "z").c_str());
+            { std::string c = QueryVal(query, "cy"); gCY = c.empty() ? gY.load() : (float)atof(c.c_str()); }
             Reply(c, "200 OK", "text/plain", "ok");
         } else if (path == "/play") {
             gPlay = QueryVal(query, "on") == "1";
@@ -483,6 +497,13 @@ int main() {
     Log(0, "Atmos Room Panner started. Log file: %s", gLogPath.c_str());
     LoadSounds();
     std::thread(HttpServer).detach();
+    std::thread([]() {   // quit when the page has been closed and did not come back
+        while (true) {
+            Sleep(500);
+            ULONGLONG t = gByeAt.load();
+            if (t && GetTickCount64() - t > 4000) { Log(0, "Page closed: sound stopped, app quit."); ExitProcess(0); }
+        }
+    }).detach();
     Log(0, "Page: %s", url.c_str());
     ShellExecuteA(nullptr, "open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
     AudioMain();
