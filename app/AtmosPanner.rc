@@ -19,7 +19,7 @@ BEGIN
             VALUE "FileDescription", "Atmos Room Panner"
             VALUE "FileVersion", "1.0.0.0"
             VALUE "InternalName", "AtmosRoomPanner"
-            VALUE "LegalCopyright", "Copyright (c) 2026 CSOCSO. MIT License."
+            VALUE "LegalCopyright", "Copyright (c) 2026 CSOCSO and azzy_mazzy. MIT License."
             VALUE "OriginalFilename", "AtmosPanner.exe"
             VALUE "ProductName", "Atmos Room Panner"
             VALUE "ProductVersion", "1.0.0.0"

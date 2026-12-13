@@ -1,5 +1,5 @@
 // Atmos Room Panner - AtmosPanner.cpp
-// Copyright (c) 2026 CSOCSO (https://www.youtube.com/@CSOCSO). MIT License: keep this notice and the credits in the page.
+// Copyright (c) 2026 CSOCSO (https://www.youtube.com/@CSOCSO) and azzy_mazzy. MIT License: keep this notice and the credits in the page.
 // Panning rules measured and modelled by azzy_mazzy (AudioScienceReview forum), who also made the original panning room.
 //
 // Plays ONE looping sound as a real Atmos dynamic object (Windows spatial audio API,
