@@ -399,9 +399,14 @@ let gt = null, gs = null, res = null, flyId = 0;
 /* on desktop windows the drawings are scaled as one piece (text, speakers and lines together), so a smaller picture keeps the same proportions as a bigger one */
 /* fit the page to the window: on big or high-resolution screens the whole page is scaled down like a browser zoom-out, so the drawings and the controls are visible together. The layout choice (one, two or three columns) is made from the width the page then has. */
 function fitPage() {
-  const root = document.documentElement, W0 = innerWidth, H0 = innerHeight, dpr = devicePixelRatio || 1;
+  const root = document.documentElement, W0 = innerWidth, H0 = innerHeight;
   let z = 1;
-  if (W0 >= 1000 && 'zoom' in root.style) z = Math.min(1, Math.max(W0 / 3200, Math.min(1, 9.5 / (13 * dpr))));
+  /* The scale comes from the screen, not from the window, so the browser's own zoom (Ctrl and +/-) still works on top of it. */
+  if (screen.width >= 1000 && matchMedia('(pointer:fine)').matches && 'zoom' in root.style) {
+    const B = Math.min(5, Math.max(0.25, (outerWidth || W0) / W0)),   // the browser's own zoom, estimated
+      os = (devicePixelRatio || 1) / B;                                // the operating system's display scaling
+    z = Math.min(1, Math.max(screen.width / 3200, Math.min(1, 9.5 / (13 * os))));
+  }
   z = Math.round(z * 100) / 100;
   root.style.zoom = z < 1 ? String(z) : '';
   const We = W0 / z, He = H0 / z;
