@@ -9,8 +9,6 @@ Two views are side by side: the **Dolby renderer's fixed room** (allocentric) on
 **1. In the browser, without sound.** Open the page, no download. This shows the room, the percentages and your own speaker layout.
 Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 
-Zoom out to see the "Top view", "Layout" and "Your room" together on the top. (Ctrl and -+ or scroll wheel)
-
 **2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it.
 
 ### Get the Windows app
@@ -18,8 +16,8 @@ Zoom out to see the "Top view", "Layout" and "Your room" together on the top. (C
 2. Unzip it anywhere (do not run it from inside the zip) and double-click the `.exe`. A browser tab opens with the page.
 3. Install the **Dolby Access** app from the Microsoft Store. It is required, and it is what makes **Dolby Atmos for Home Theater** available in Windows.
 4. In Windows: Settings > System > Sound > your HDMI device > **Spatial sound = Dolby Atmos for Home Theater**.
-5. Turn the receiver volume **down**, press **Sound ON** on the page, se the volume slowly.
-6. Once done just close the browser tab to stop the sound and quit the app.then rai
+5. Turn the receiver volume **down**, press **Sound ON** on the page, then raise the volume slowly.
+6. Close the browser tab to stop the sound and quit the app.
 
 Needs Windows 10 or 11, an Atmos-capable receiver or soundbar over HDMI, the Dolby Access app from the Microsoft Store, and Dolby Atmos for Home Theater enabled in Windows. No internet connection is needed to run it.
 
@@ -53,6 +51,6 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 ## Credits
 Special thanks to **azzy_mazzy**, a member of the AudioScienceReview forum, for creating the basics of this tool.
 
-Further developed by **CSOCSO**: audio demo, allocentric and egocentric interactive room, draggable speakers with displayed angles and distances. [youtube.com/@CSOCSO](https://www.youtube.com/@CSOCSO)
+Further developed by **CSOCSO**: audio demo, allocentric and egocentric interactive room, draggable speakers with displayed angles and distances, Faux panner (Experimental). [youtube.com/@CSOCSO](https://www.youtube.com/@CSOCSO)
 
 MIT License, see `LICENSE`. Please keep the credits if you share or modify this.
