@@ -16,8 +16,8 @@ Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 2. Unzip it anywhere (do not run it from inside the zip) and double-click the `.exe`. A browser tab opens with the page.
 3. Install the **Dolby Access** app from the Microsoft Store. It is required, and it is what makes **Dolby Atmos for Home Theater** available in Windows.
 4. In Windows: Settings > System > Sound > your HDMI device > **Spatial sound = Dolby Atmos for Home Theater**.
-5. Turn the receiver volume **down**, press **Sound ON** on the page, then raise the volume slowly.
-6. Close the browser tab to stop the sound and quit the app.
+5. Turn the receiver volume **down**, press **Sound ON** on the page, se the volume slowly.
+6. Once done just close the browser tab to stop the sound and quit the app.then rai
 
 Needs Windows 10 or 11, an Atmos-capable receiver or soundbar over HDMI, the Dolby Access app from the Microsoft Store, and Dolby Atmos for Home Theater enabled in Windows. No internet connection is needed to run it.
 
