@@ -404,12 +404,14 @@ const lp = (v, t) => { const s = t > 0 && v >= 0.0005 ? pct(v / t) : ''; return 
 const topSvg = $('top'), sideSvg = $('side');
 let gt = null, gs = null, res = null, flyId = 0;
 
+/* on desktop windows the drawings are scaled as one piece (text, speakers and lines together), so a smaller picture keeps the same proportions as a bigger one */
+const vk = s => matchMedia('(min-width:900px)').matches ? cl(s.clientWidth / 600, 0.7, 1) : 1;
 function lines(o, pts) {
   return pts.filter(p => p.v > 0.004).map(p =>
     `<line x1="${o[0]}" y1="${o[1]}" x2="${p.x}" y2="${p.y}" stroke="var(${p.up ? '--up' : '--floor'})" stroke-opacity="${(0.25 + 0.6 * Math.sqrt(p.v)).toFixed(2)}" stroke-width="${(1 + 6 * p.v).toFixed(1)}"/>`).join('');
 }
 function drawTop() {
-  const s = topSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  const s = topSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
   const nar = W < 440, px = nar ? 60 : 116, py = 34;
   const rw = Math.min(W - 2*px, (H - 2*py) / 1.2), rd = rw * 1.2, ox = (W - rw) / 2, oy = (H - rd) / 2;
   gt = {ox, oy, rw, rd};
@@ -444,7 +446,7 @@ function drawTop() {
   s.innerHTML = h;
 }
 function drawSide() {
-  const s = sideSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  const s = sideSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
   const nar = W < 440, px = nar ? 34 : 56, pt = 34, pb = 38;
   const rd = Math.min(W - 2*px, (H - pt - pb) / 0.42), rh = rd * 0.42, ox = (W - rd) / 2, oy = pt;
   gs = {ox, oy, rd, rh};
@@ -486,7 +488,7 @@ const egoPos = n => {   // [azimuth in degrees, horizontal distance in inches]; 
 };
 let ge = null, egoHit = [], egoDrag = null, egoSel = null;
 function drawEgo() {
-  const s = egoSvg, W = s.clientWidth, H = s.clientHeight; if (!W || !H || !res) return;
+  const s = egoSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
   ['ceil', 'ear'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = st[id]; });
   const nar = W < 440, RMAX = 150, cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - (nar ? 64 : 104)) / RMAX;
   ge = {cx, cy, sc, RMAX, W, H};
@@ -568,7 +570,7 @@ function drawEgo() {
 }
 egoSvg.addEventListener('pointerdown', e => {
   if (!ge) return;
-  const r = egoSvg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const r = egoSvg.getBoundingClientRect(), kk = egoSvg._k || 1, mx = (e.clientX - r.left) / kk, my = (e.clientY - r.top) / kk;
   let best = null, bd = 30;
   egoHit.forEach(p => { const d = Math.hypot(p.x - mx, p.y - my); if (d < bd) { bd = d; best = p.n; } });
   if (best) e.preventDefault();
@@ -589,7 +591,7 @@ egoSvg.addEventListener('keydown', e => {
 });
 egoSvg.addEventListener('pointermove', e => {
   if (!egoDrag || !ge) return;
-  const bb = egoSvg.getBoundingClientRect(), mx = cl(e.clientX - bb.left, 14, ge.W - 14), my = cl(e.clientY - bb.top, 14, ge.H - 14);   // the whole picture is the boundary
+  const bb = egoSvg.getBoundingClientRect(), kk = egoSvg._k || 1, mx = cl((e.clientX - bb.left) / kk, 14, ge.W - 14), my = cl((e.clientY - bb.top) / kk, 14, ge.H - 14);   // the whole picture is the boundary
   const dx = (mx - ge.cx) / ge.sc, dy = (ge.cy - my) / ge.sc;
   st.ego = st.ego || {}; st.ego[egoDrag] = {az: Math.atan2(dx, dy) * 180 / Math.PI, r: Math.max(5, Math.hypot(dx, dy))};
   drawEgo(); save();
@@ -652,7 +654,7 @@ $('trimSeg').addEventListener('click', e => { const b = e.target.closest('button
 
 function drag(svg, set) {
   let on = false;
-  const go = e => { const r = svg.getBoundingClientRect(); set(e.clientX - r.left, e.clientY - r.top); update(); };
+  const go = e => { const r = svg.getBoundingClientRect(), kk = svg._k || 1; set((e.clientX - r.left) / kk, (e.clientY - r.top) / kk); update(); };
   svg.addEventListener('pointerdown', e => { stopFly(); on = true; svg.setPointerCapture(e.pointerId); go(e); });
   svg.addEventListener('pointermove', e => { if (on) go(e); });
   const off = () => { on = false; };
