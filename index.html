@@ -40,8 +40,8 @@ h2{font-size:19px}
 .theme button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .wrap{max-width:2100px;margin:0 auto}
 .main{display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}.main>.views,.main>.win{grid-column:1}.main>.panel{grid-column:2;grid-row:1 / span 2}.tip.r .tipbox{left:auto;right:0}}
-@media(min-width:1700px){.main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.45fr)}.main>.views{grid-column:1;grid-row:1}.main>.panel{grid-column:2;grid-row:1}.main>.win{grid-column:3;grid-row:1}}
+html.w900 .main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}html.w900 .main>.views,html.w900 .main>.win{grid-column:1}html.w900 .main>.panel{grid-column:2;grid-row:1 / span 2}html.w900 .tip.r .tipbox{left:auto;right:0}
+html.w1700 .main{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) minmax(0,1.45fr)}html.w1700 .main>.views{grid-column:1;grid-row:1}html.w1700 .main>.panel{grid-column:2;grid-row:1}html.w1700 .main>.win{grid-column:3;grid-row:1}
 .views{display:grid;gap:18px}
 .vh{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
 .vh span{color:var(--mute);font-size:14px}
@@ -107,7 +107,7 @@ input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--
 .sep{height:1px;background:var(--line);margin:6px 0}
 .notes{border-top:1px solid var(--line)}
 .notes .wrap{display:grid;gap:18px 40px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.notes .wrap{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+html.w900 .notes .wrap{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
 .notes ul{margin:8px 0 0;padding-left:1.1em;max-width:70ch}
 .notes li{margin-bottom:6px}
 .small{font-size:14px;color:var(--mute);max-width:60ch}
@@ -129,42 +129,34 @@ dialog h2{margin-bottom:8px}
 .credit a{color:var(--floor);font-weight:600}
 .credit p+p{margin-top:6px}
 /* fit to the window: on wide screens the drawings are sized by the window height, not only its width */
-@media(min-width:900px){
-.fig.top,.fig.side,.fig.ego{width:100%;margin-inline:auto}
-}
-@media(min-width:900px) and (min-height:800px){
-.fig.top,.fig.side{width:min(100%,max(440px,calc((100vh - 250px)/1.5)))}
-.fig.ego{width:min(100%,max(440px,calc((100vh - 400px)/1.08)))}
-}
+html.w900 .fig.top,html.w900 .fig.side,html.w900 .fig.ego{width:100%;margin-inline:auto}
+html.w900.h800 .fig.top,html.w900.h800 .fig.side{width:min(100%,max(440px,calc((100 * var(--vh, 1vh) - 250px)/1.5)))}
+html.w900.h800 .fig.ego{width:min(100%,max(440px,calc((100 * var(--vh, 1vh) - 400px)/1.08)))}
 /* medium-wide windows: Top view and Your room side by side, sized to the window height, controls below */
-@media(min-width:1100px) and (max-width:1699px){
-.main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
-.main>.views{grid-column:1;grid-row:1}
-.main>.win{grid-column:2;grid-row:1 / span 2}
-.main>.panel{grid-column:1;grid-row:2}
-.fig.top,.fig.side,.fig.ego{width:min(100%,max(340px,calc((100vh - 215px)/1.08)))}
-.strip{padding-block:12px 10px}
-.strip h1{font-size:30px}
-.strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
-.band{padding-block:14px}
-}
-@media(min-width:1700px){
-.main{align-items:start;gap:22px 32px}
-.strip{padding-block:12px 10px}
-.strip h1{font-size:30px}
-.strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
-.band{padding-block:14px}
-.panel{gap:14px}
-.grp{gap:8px}
-.badge{padding:6px 10px}
-.panel button,.panel input[type=number],.panel .spd select{min-height:36px}
-.panel .spd input{min-height:32px}
-.panel .presets button{min-height:30px}
-.panel h2{font-size:18px}
-.panel .row{gap:6px}
-.bars{gap:1px}
-.sep{margin:3px 0}
-}
+html.w1100:not(.w1700) .main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+html.w1100:not(.w1700) .main>.views{grid-column:1;grid-row:1}
+html.w1100:not(.w1700) .main>.win{grid-column:2;grid-row:1 / span 2}
+html.w1100:not(.w1700) .main>.panel{grid-column:1;grid-row:2}
+html.w1100:not(.w1700) .fig.top,html.w1100:not(.w1700) .fig.side,html.w1100:not(.w1700) .fig.ego{width:min(100%,max(340px,calc((100 * var(--vh, 1vh) - 215px)/1.08)))}
+html.w1100:not(.w1700) .strip{padding-block:12px 10px}
+html.w1100:not(.w1700) .strip h1{font-size:30px}
+html.w1100:not(.w1700) .strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
+html.w1100:not(.w1700) .band{padding-block:14px}
+html.w1700 .main{align-items:start;gap:22px 32px}
+html.w1700 .strip{padding-block:12px 10px}
+html.w1700 .strip h1{font-size:30px}
+html.w1700 .strip p{margin:4px 0 0;font-size:14px;max-width:96ch}
+html.w1700 .band{padding-block:14px}
+html.w1700 .panel{gap:14px}
+html.w1700 .grp{gap:8px}
+html.w1700 .badge{padding:6px 10px}
+html.w1700 .panel button,html.w1700 .panel input[type=number],html.w1700 .panel .spd select{min-height:36px}
+html.w1700 .panel .spd input{min-height:32px}
+html.w1700 .panel .presets button{min-height:30px}
+html.w1700 .panel h2{font-size:18px}
+html.w1700 .panel .row{gap:6px}
+html.w1700 .bars{gap:1px}
+html.w1700 .sep{margin:3px 0}
 .credit{border-top:1px solid var(--line)}
 .credit p{margin:0;font-size:14px;color:var(--mute);max-width:none}
 .credit b{color:var(--ink);font-weight:600}
@@ -405,13 +397,26 @@ const topSvg = $('top'), sideSvg = $('side');
 let gt = null, gs = null, res = null, flyId = 0;
 
 /* on desktop windows the drawings are scaled as one piece (text, speakers and lines together), so a smaller picture keeps the same proportions as a bigger one */
-const vk = s => matchMedia('(min-width:900px)').matches ? cl(s.clientWidth / 600, 0.7, 1) : 1;
+/* fit the page to the window: on big or high-resolution screens the whole page is scaled down like a browser zoom-out, so the drawings and the controls are visible together. The layout choice (one, two or three columns) is made from the width the page then has. */
+function fitPage() {
+  const root = document.documentElement, W0 = innerWidth, H0 = innerHeight, dpr = devicePixelRatio || 1;
+  let z = 1;
+  if (W0 >= 1000 && 'zoom' in root.style) z = Math.min(1, Math.max(W0 / 3200, Math.min(1, 9.5 / (13 * dpr))));
+  z = Math.round(z * 100) / 100;
+  root.style.zoom = z < 1 ? String(z) : '';
+  const We = W0 / z, He = H0 / z;
+  root.style.setProperty('--vh', (He / 100) + 'px');
+  root.classList.toggle('w900', We >= 900); root.classList.toggle('w1100', We >= 1100); root.classList.toggle('w1700', We >= 1700); root.classList.toggle('h800', He >= 800);
+}
+fitPage();
+addEventListener('resize', fitPage);
+const vk = s => document.documentElement.classList.contains('w900') ? cl(s.clientWidth / 600, 0.7, 1) : 1;
 function lines(o, pts) {
   return pts.filter(p => p.v > 0.004).map(p =>
     `<line x1="${o[0]}" y1="${o[1]}" x2="${p.x}" y2="${p.y}" stroke="var(${p.up ? '--up' : '--floor'})" stroke-opacity="${(0.25 + 0.6 * Math.sqrt(p.v)).toFixed(2)}" stroke-width="${(1 + 6 * p.v).toFixed(1)}"/>`).join('');
 }
 function drawTop() {
-  const s = topSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
+  const s = topSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k; s._W = W;
   const nar = W < 440, px = nar ? 60 : 116, py = 34;
   const rw = Math.min(W - 2*px, (H - 2*py) / 1.2), rd = rw * 1.2, ox = (W - rw) / 2, oy = (H - rd) / 2;
   gt = {ox, oy, rw, rd};
@@ -446,7 +451,7 @@ function drawTop() {
   s.innerHTML = h;
 }
 function drawSide() {
-  const s = sideSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
+  const s = sideSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k; s._W = W;
   const nar = W < 440, px = nar ? 34 : 56, pt = 34, pb = 38;
   const rd = Math.min(W - 2*px, (H - pt - pb) / 0.42), rh = rd * 0.42, ox = (W - rd) / 2, oy = pt;
   gs = {ox, oy, rd, rh};
@@ -488,7 +493,7 @@ const egoPos = n => {   // [azimuth in degrees, horizontal distance in inches]; 
 };
 let ge = null, egoHit = [], egoDrag = null, egoSel = null;
 function drawEgo() {
-  const s = egoSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k;
+  const s = egoSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k; s._W = W;
   ['ceil', 'ear'].forEach(id => { if (document.activeElement !== $(id)) $(id).value = st[id]; });
   const nar = W < 440, RMAX = 150, cx = W / 2, cy = H / 2, sc = (Math.min(W, H) / 2 - (nar ? 64 : 104)) / RMAX;
   ge = {cx, cy, sc, RMAX, W, H};
@@ -570,7 +575,7 @@ function drawEgo() {
 }
 egoSvg.addEventListener('pointerdown', e => {
   if (!ge) return;
-  const r = egoSvg.getBoundingClientRect(), kk = egoSvg._k || 1, mx = (e.clientX - r.left) / kk, my = (e.clientY - r.top) / kk;
+  const r = egoSvg.getBoundingClientRect(), kk = r.width / ge.W, mx = (e.clientX - r.left) / kk, my = (e.clientY - r.top) / kk;
   let best = null, bd = 30;
   egoHit.forEach(p => { const d = Math.hypot(p.x - mx, p.y - my); if (d < bd) { bd = d; best = p.n; } });
   if (best) e.preventDefault();
@@ -591,7 +596,7 @@ egoSvg.addEventListener('keydown', e => {
 });
 egoSvg.addEventListener('pointermove', e => {
   if (!egoDrag || !ge) return;
-  const bb = egoSvg.getBoundingClientRect(), kk = egoSvg._k || 1, mx = cl((e.clientX - bb.left) / kk, 14, ge.W - 14), my = cl((e.clientY - bb.top) / kk, 14, ge.H - 14);   // the whole picture is the boundary
+  const bb = egoSvg.getBoundingClientRect(), kk = bb.width / ge.W, mx = cl((e.clientX - bb.left) / kk, 14, ge.W - 14), my = cl((e.clientY - bb.top) / kk, 14, ge.H - 14);   // the whole picture is the boundary
   const dx = (mx - ge.cx) / ge.sc, dy = (ge.cy - my) / ge.sc;
   st.ego = st.ego || {}; st.ego[egoDrag] = {az: Math.atan2(dx, dy) * 180 / Math.PI, r: Math.max(5, Math.hypot(dx, dy))};
   drawEgo(); save();
@@ -654,7 +659,7 @@ $('trimSeg').addEventListener('click', e => { const b = e.target.closest('button
 
 function drag(svg, set) {
   let on = false;
-  const go = e => { const r = svg.getBoundingClientRect(), kk = svg._k || 1; set((e.clientX - r.left) / kk, (e.clientY - r.top) / kk); update(); };
+  const go = e => { const r = svg.getBoundingClientRect(), kk = r.width / (svg._W || r.width); set((e.clientX - r.left) / kk, (e.clientY - r.top) / kk); update(); };
   svg.addEventListener('pointerdown', e => { stopFly(); on = true; svg.setPointerCapture(e.pointerId); go(e); });
   svg.addEventListener('pointermove', e => { if (on) go(e); });
   const off = () => { on = false; };
