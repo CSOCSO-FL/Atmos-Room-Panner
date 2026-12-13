@@ -27,6 +27,9 @@ The **Log** button at the top shows what the app is doing. A red dot appears nex
 
 **Windows or your antivirus warns about the file?** The program is not code-signed, and a few scanners guess wrongly about new unsigned programs. It only plays audio, serves the page on your own PC (127.0.0.1) and writes a log file. The full source code is in this repository. In the Windows warning click "More info", then "Run anyway".
 
+## Faux panner (Experimental)
+Under the Layout buttons, **Faux panner (Experimental)** is off every time the page loads. Say which height pairs your receiver has assigned (for example Front Height and Rear Height), turn it on, and pick the pairs they should pan like (for example Top Front and Top Rear). Only the front-to-back panning of the heights changes. Ear level and left-right stay as they are. The graph shows where the faux pairs would sit and where the renderer is told the object is. In the Windows app the sound follows it.
+
 ## What is in this repo
 | Path | What it is |
 |---|---|

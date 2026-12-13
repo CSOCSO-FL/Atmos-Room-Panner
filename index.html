@@ -129,8 +129,11 @@ dialog h2{margin-bottom:8px}
 .credit p+p{margin-top:6px}
 /* fit to the window: on wide screens the drawings are sized by the window height, not only its width */
 @media(min-width:900px){
+.fig.top,.fig.side,.fig.ego{width:100%;margin-inline:auto}
+}
+@media(min-width:900px) and (min-height:800px){
 .fig.top,.fig.side{width:min(100%,max(440px,calc((100vh - 250px)/1.5)))}
-.fig.ego{width:min(100%,max(440px,calc((100vh - 400px)/1.08)));margin-inline:auto}
+.fig.ego{width:min(100%,max(440px,calc((100vh - 400px)/1.08)))}
 }
 @media(min-width:1700px){
 .main{align-items:start;gap:22px 32px}
@@ -161,7 +164,7 @@ dialog h2{margin-bottom:8px}
 <p>Left: the Dolby renderer's fixed room, where you drag the object. Right: your own room from the listening seat, where you drag the speakers to where they really are. Shares use the panning rules measured from the Dolby Atmos Renderer 5.5.1.</p>
 </div>
 <div class="hdrbtns">
-<div class="theme" id="appBtns" role="group" aria-label="App" hidden><button type="button" id="logBtn">Log<span class="dot" id="logDot" hidden title="Something needs attention. Open the log."></span></button><button type="button" id="quitBtn">Quit app</button></div>
+<div class="theme" id="appBtns" role="group" aria-label="App" hidden><button type="button" id="logBtn">Log<span class="dot" id="logDot" hidden title="Something needs attention. Open the log."></span></button></div>
 <div class="theme" role="group" aria-label="Colour theme"><button type="button" id="thLight" aria-pressed="false">Light</button><button type="button" id="thDark" aria-pressed="false">Dark</button></div>
 </div>
 </div></header>
@@ -192,10 +195,20 @@ dialog h2{margin-bottom:8px}
 <button type="button" id="tOn" data-t="1">On, as the renderer</button>
 <button type="button" id="tOff" data-t="0">Off</button>
 </div>
-<div class="lbl">Height pairs, front to back</div>
+<div class="lbl">Height pairs assigned in your receiver, front to back</div>
 <div class="row pairs" id="pairBtns"></div>
 <div class="row presets" id="presets"></div>
 <div class="badge" id="badge"></div>
+<details class="trbl" id="fauxBox" style="margin-top:14px">
+<summary>Faux panner (Experimental)<span id="fxState"></span></summary>
+<div class="lbl">Make the height pairs above behave like</div>
+<div class="row" id="fauxSeg">
+<button type="button" id="fxOff" data-fx="0">Off</button>
+<button type="button" id="fxOn" data-fx="1">On</button>
+</div>
+<div class="row pairs" id="fauxBtns"></div>
+<div class="badge" id="fauxNote"></div>
+</details>
 </div>
 
 <div class="grp">
@@ -221,32 +234,7 @@ dialog h2{margin-bottom:8px}
 <button type="button" id="sndDir">Sounds folder</button>
 <span class="lbl" id="sndst">checking the Windows app…</span>
 </div>
-<details class="trbl" id="trbl" hidden>
-<summary>Troubleshooting</summary>
-<label class="lbl spd" for="scl">Position scale <input type="range" id="scl" min="0.1" max="5" step="0.05" value="1"> <span id="sclv"></span></label>
-<button type="button" id="sclReset">Reset to 1</button>
-<p class="small">Changes how far the object travels in the sound you hear, live while it plays. 1 is the normal value. It does not change the percentages on the page.</p>
-<label class="lbl spd" for="laysel">Playback <select id="laysel">
-<option value="1">Two layers: upper layer kept inside the clean zone</option>
-<option value="0">One object, as before</option>
-</select></label>
-<p class="small">Two layers splits the sound between a floor object and a ceiling object, like the renderer's up and down split. The ceiling object reaches about half way to the walls (0.52), where the top speakers sit, because sound placed beyond that bleeds into the surrounds. That value is fixed.</p>
-<label class="lbl spd" for="bedsel">Fixed channel test <select id="bedsel">
-<option value="-1">Off: the normal moving object</option>
-<option value="0">Front left (L)</option>
-<option value="1">Front right (R)</option>
-<option value="2">Front centre (C)</option>
-<option value="3">Side left (Ls)</option>
-<option value="4">Side right (Rs)</option>
-<option value="5">Back left (Lrs)</option>
-<option value="6">Back right (Rrs)</option>
-<option value="7">Top front left (front-left height)</option>
-<option value="8">Top front right (front-right height)</option>
-<option value="9">Top back left (rear-left height)</option>
-<option value="10">Top back right (rear-right height)</option>
-</select></label>
-<p class="small">Turn Sound ON, then pick a channel. Only that one speaker should play, with no moving object involved. If another speaker plays too, the bleed is not coming from the moving object. Choose Off to go back.</p>
-</details>
+<p class="small" id="sndNote" hidden>Your own sounds: click <b>Sounds folder</b>, copy a .wav file into it, then close this page and start the app again. It loads new files only when it starts.</p>
 </div>
 
 <div class="grp">
@@ -326,9 +314,31 @@ const s2 = p => Math.sin(Math.PI * c01(p) / 2) ** 2;
 const c2 = p => Math.cos(Math.PI * c01(p) / 2) ** 2;
 const q = (v,n) => Math.ceil(v * n - 0.5) / n;
 
+/* Faux panner: the assigned pairs (st.pairs) are what the receiver really has. The pairs in st.faux are what they should behave like.
+   The renderer crossfades between neighbouring pairs by how far the object is between them, so mapping the emulated pair
+   positions onto the assigned ones (piecewise linear, flat beyond the ends) gives the same shares. Ear level is untouched. */
+function fauxInfo(st, act) {
+  const em = PAIRS.filter(p => st.faux && st.faux[p.k]);
+  if (!st.fauxOn) return {on:false, state:'off', em};
+  if (act.length < 2) return {on:false, state:'few', em};
+  if (em.length !== act.length) return {on:false, state:'count', em};
+  const same = act.every((p, i) => p.k === em[i].k);
+  if (same) return {on:false, state:'same', em};
+  const map = Y => {
+    const n = act.length;
+    if (Y >= em[0].y) return act[0].y;
+    if (Y <= em[n-1].y) return act[n-1].y;
+    for (let i = 0; i < n - 1; i++) {
+      if (Y <= em[i].y && Y >= em[i+1].y) { const t = (Y - em[i+1].y) / (em[i].y - em[i+1].y); return act[i+1].y + t * (act[i].y - act[i+1].y); }
+    }
+    return Y;
+  };
+  return {on:true, state:'on', em, map};
+}
 function pan(st) {
   const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor === 7;
   const act = PAIRS.filter(p => st.pairs[p.k]);
+  const fx = fauxInfo(st, act), Yp = fx.on ? fx.map(Y) : Y;
   const up = act.length ? s2(Z) : 0, down = 1 - up, g = {};
   const front = Y > 0 ? s2(Y) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1 - front - rear;
   const lf = X <= 0 ? c2(X + 1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X + 1) / 2);
@@ -339,27 +349,29 @@ function pan(st) {
   act.forEach(p => share[p.k] = 0);
   if (act.length) {
     const n = act.length;
-    if (Y >= act[0].y) share[act[0].k] = 1;
-    else if (Y <= act[n-1].y) share[act[n-1].k] = 1;
+    if (Yp >= act[0].y) share[act[0].k] = 1;
+    else if (Yp <= act[n-1].y) share[act[n-1].k] = 1;
     else for (let i = 0; i < n - 1; i++) {
       const a = act[i], b = act[i+1];
-      if (Y <= a.y && Y >= b.y) { const t = (Y - b.y) / (a.y - b.y); share[a.k] = s2(t); share[b.k] = c2(t); break; }
+      if (Yp <= a.y && Yp >= b.y) { const t = (Yp - b.y) / (a.y - b.y); share[a.k] = s2(t); share[b.k] = c2(t); break; }
     }
   }
   act.forEach(p => { g[p.l] = up*share[p.k]*lt; g[p.r] = up*share[p.k]*(1-lt); });
   const base = (f7 ? 0 : -1.5) + (act.length === 0 ? -1.5 : act.length === 1 ? -0.75 : 0);
   const on = st.trims !== false, w = c01(c01((1 - Y) / 1.2) + c01((Z - 0.2) / 0.8)), tdb = on ? base * w : 0, m = 10 ** (tdb / 10);
   for (const k in g) g[k] *= m;
-  return {g, act, share, up, down, base, w, tdb, on, X, Y, Z};
+  return {g, act, share, up, down, base, w, tdb, on, X, Y, Z, fx, Yp};
 }
 window.atmosPan = pan;
 
 const $ = id => document.getElementById(id);
 const KEY = 'atmos-pan-room-ego-1';
-const DEF = {floor:7, pairs:{F:false,T:true,M:false,R:true,H:false}, x:-0.35, y:0.3, z:0.7, trims:false, ego:{}, ceil:96, ear:42, egoDetail:true};
+const DEF = {floor:7, pairs:{F:false,T:true,M:false,R:true,H:false}, x:-0.35, y:0.3, z:0.7, trims:false, ego:{}, ceil:96, ear:42, egoDetail:true, fauxOn:false, faux:{F:true,T:false,M:false,R:false,H:true}};
 let st = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pairs) st = Object.assign(st, s); } catch (e) {}
 st.trims = false;   // automatic trims always start Off
+st.fauxOn = false;   // the faux panner always starts Off
+if (!st.faux) st.faux = {F:true,T:false,M:false,R:false,H:true};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
 /* light / dark: follows the system until a button is pressed, then remembers the choice */
 function setTheme(t, remember) {
@@ -411,6 +423,10 @@ function drawTop() {
     h += `<circle cx="${x}" cy="${y}" r="12" fill="var(--up)" fill-opacity="${op(v)}" stroke="var(--up)" stroke-width="2"/>`;
     h += `<text x="${x}" y="${p.k === 'H' ? y - 19 : y + 29}" text-anchor="middle">${t}</text>`;
   }));
+  if (res.fx.on) {
+    res.fx.em.forEach(p => [-YT, YT].forEach(sx => h += `<circle cx="${X(sx)}" cy="${Y(p.y)}" r="17" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 3"/>`));
+    h += `<circle cx="${X(res.X)}" cy="${Y(res.Yp)}" r="7" fill="none" stroke="var(--up)" stroke-width="2" stroke-dasharray="3 2"/>`;
+  }
   h += `<circle cx="${o[0]}" cy="${o[1]}" r="20" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/><circle cx="${o[0]}" cy="${o[1]}" r="10" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>`;
   s.innerHTML = h;
 }
@@ -438,6 +454,10 @@ function drawSide() {
     h += `<circle cx="${x}" cy="${Z(1)}" r="11" fill="var(--up)" fill-opacity="${op(v)}" stroke="var(--up)" stroke-width="2"/>`;
     h += `<text x="${x}" y="${Z(1) - 18}" text-anchor="${p.y === -1 ? 'start' : p.y === 1 ? 'end' : 'middle'}" dx="${p.y === -1 ? -10 : p.y === 1 ? 10 : 0}">${nar ? (pct(v) + ' ' + lp(v, upT)).trim() : (p.s + ' ' + pct(v) + ' ' + lp(v, upT)).trim()}</text>`;
   });
+  if (res.fx.on) {
+    res.fx.em.forEach(p => h += `<circle cx="${Y(p.y)}" cy="${Z(1)}" r="16" fill="none" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 3"/>`);
+    h += `<circle cx="${Y(res.Yp)}" cy="${Z(res.Z)}" r="7" fill="none" stroke="var(--up)" stroke-width="2" stroke-dasharray="3 2"/>`;
+  }
   h += `<circle cx="${o[0]}" cy="${o[1]}" r="18" fill="none" stroke="var(--ink)" stroke-opacity=".25" stroke-width="2"/><circle cx="${o[0]}" cy="${o[1]}" r="9" fill="var(--ink)" stroke="var(--bg)" stroke-width="3"/>`;
   s.innerHTML = h;
 }
@@ -577,8 +597,17 @@ function panel() {
   $('lname').textContent = `${st.floor}.1${n ? '.' + 2 * n : ''}`;
   $('f7').setAttribute('aria-pressed', st.floor === 7); $('f5').setAttribute('aria-pressed', st.floor === 5);
   PAIRS.forEach(p => $('p' + p.k).setAttribute('aria-pressed', !!st.pairs[p.k]));
+  PAIRS.forEach(p => $('q' + p.k).setAttribute('aria-pressed', !!st.faux[p.k]));
+  $('fxState').textContent = st.fauxOn ? ' · ' + (res.fx.on ? 'ON' : 'on, not active') : '';
+  $('fxOn').setAttribute('aria-pressed', !!st.fauxOn); $('fxOff').setAttribute('aria-pressed', !st.fauxOn);
+  const fx = res.fx, nm = a => a.map(p => p.name).join(' + ');
+  $('fauxNote').innerHTML = fx.state === 'off' ? 'Off: the height speakers pan exactly as assigned.'
+    : fx.state === 'few' ? 'Needs at least two assigned height pairs: with one pair nothing changes front to back.'
+    : fx.state === 'count' ? `Pick ${act.length} pair${act.length === 1 ? '' : 's'} to match the ${act.length} assigned (you picked ${fx.em.length}).`
+    : fx.state === 'same' ? 'Same pairs as assigned, so nothing changes.'
+    : `<b>Faux on.</b> ${nm(act)} pan like ${nm(fx.em)}. Dashed rings: where those pairs would sit. Dashed dot: where the renderer is told the object is (${res.Y.toFixed(2)} becomes ${res.Yp.toFixed(2)}). Ear level and left-right are unchanged.`;
   $('tOn').setAttribute('aria-pressed', res.on); $('tOff').setAttribute('aria-pressed', !res.on);
-  $('badge').innerHTML = measured()
+  $('badge').innerHTML = res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : measured()
     ? '<b>Measured layout.</b> These shares match the renderer\'s own output.'
     : `<b>Predicted.</b> This layout wasn't captured${n === 5 ? ' (all five pairs need 18 outputs)' : ''}; it follows the same rules.`;
   const live = act.filter(p => res.share[p.k] > 0.0005);
@@ -599,6 +628,10 @@ function panel() {
 function update() { res = pan(st); drawTop(); drawSide(); drawEgo(); panel(); save(); send(); }
 
 $('pairBtns').innerHTML = PAIRS.map(p => `<button type="button" id="p${p.k}" title="${p.name} (${p.l}/${p.r})">${p.name}</button>`).join('');
+$('fauxBtns').innerHTML = PAIRS.map(p => `<button type="button" id="q${p.k}" title="${p.name}">${p.name}</button>`).join('');
+PAIRS.forEach(p => $('q' + p.k).addEventListener('click', () => { st.faux[p.k] = !st.faux[p.k]; st.fauxOn = true; update(); }));
+$('fxOn').addEventListener('click', () => { st.fauxOn = true; update(); });
+$('fxOff').addEventListener('click', () => { st.fauxOn = false; update(); });
 $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join('');
 PAIRS.forEach(p => $('p' + p.k).addEventListener('click', () => { st.pairs[p.k] = !st.pairs[p.k]; update(); }));
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS[+b.dataset.i]; st.floor = p[1]; PAIRS.forEach(x => st.pairs[x.k] = p[2].includes(x.k)); update(); });
@@ -668,24 +701,12 @@ function send() {
   const t = performance.now();
   if (t - lastSend < 40) { if (!pend) pend = setTimeout(() => { pend = 0; send(); }, 40); return; }
   lastSend = t;
-  fetch(`/pos?x=${res.X}&y=${res.Y}&z=${res.Z}`, {cache: 'no-store'}).catch(() => {});
+  fetch(`/pos?x=${res.X}&y=${res.Y}&z=${res.Z}&cy=${res.Yp}`, {cache: 'no-store'}).catch(() => {});
 }
 if (!isLocal) $('getRow').hidden = false;
 if (isLocal) {
   $('appBtns').hidden = false;
-  $('liveRow').hidden = false; $('snRow').hidden = false; $('trbl').hidden = false;
-  const sclShow = () => { $('sclv').textContent = (+$('scl').value).toFixed(2) + '×'; };
-  let sclTimer = 0;
-  const sclPush = () => fetch('/scale?v=' + $('scl').value, {cache: 'no-store'}).catch(() => {});
-  $('scl').addEventListener('input', () => { sclShow(); clearTimeout(sclTimer); sclTimer = setTimeout(sclPush, 60); });
-  $('sclReset').addEventListener('click', () => { $('scl').value = 1; sclShow(); sclPush(); });
-  sclShow(); sclPush();   // the app starts at 1 and so does the slider
-  const layPush = () => fetch('/layers?v=' + $('laysel').value, {cache: 'no-store'}).catch(() => {});
-  $('laysel').addEventListener('change', layPush);
-  layPush();   // the app and the page always start on the same value
-  const bedPush = () => fetch('/bed?i=' + $('bedsel').value, {cache: 'no-store'}).catch(() => {});
-  $('bedsel').addEventListener('change', bedPush);
-  bedPush();   // always start on the normal moving object
+  $('liveRow').hidden = false; $('sndNote').hidden = false; $('snRow').hidden = false;
   fetch('/sounds', {cache: 'no-store'}).then(r => r.json()).then(a => {
     $('snsel').innerHTML = a.map((n, i) => [n, i]).filter(([n]) => n !== 'Helicopter').map(([n, i]) => `<option value="${i}">${n}</option>`).join('');   // hides the built-in synthesized helicopter; WAV files keep their own indexes
     fetch('/sound?i=0', {cache: 'no-store'}).catch(() => {});
@@ -697,13 +718,13 @@ if (isLocal) {
     fetch(`/play?on=${live ? 1 : 0}`, {cache: 'no-store'}).catch(() => {});
   });
   const poll = () => fetch('/status', {cache: 'no-store'}).then(r => r.json()).then(j => {
-    Array.prototype.forEach.call($('bedsel').options, o => { const i = +o.value; o.disabled = i >= 0 && !((j.bedmask >> i) & 1); });
     $('logDot').hidden = !(j.issues > j.seen);
-    $('sndst').textContent = j.state === 1 ? `Connected, ${j.dynamic} dynamic objects available. Start with the receiver volume low.`
+    $('sndst').textContent = j.state === 1 ? 'Connected. Dolby Atmos is active. Start with the receiver volume low.'
       : j.state === 2 ? 'Windows spatial sound is off: set the HDMI device to Dolby Atmos for home theater, then restart the app.'
       : j.state === 3 ? 'Audio error 0x' + (j.hr >>> 0).toString(16) + '. Open the Log for details.' : 'Starting…';
   }).catch(() => { $('sndst').textContent = 'The Windows app is not running.'; });
   poll(); setInterval(poll, 3000);
+  window.addEventListener('pagehide', () => { try { fetch('/bye', {keepalive: true, cache: 'no-store'}); } catch (e) {} });   // closing the page stops the sound and quits the app
   /* log window and quit */
   const showLog = () => fetch('/log', {cache: 'no-store'}).then(r => r.json()).then(j => {
     $('logpath').textContent = j.path;
@@ -722,11 +743,6 @@ if (isLocal) {
   $('logOpen').addEventListener('click', () => fetch('/openlog', {cache: 'no-store'}).catch(() => {}));
   $('logCopy').addEventListener('click', () => { try { navigator.clipboard.writeText($('logbox').innerText); $('logCopy').textContent = 'Copied'; setTimeout(() => { $('logCopy').textContent = 'Copy'; }, 1500); } catch (e) {} });
   $('sndDir').addEventListener('click', () => fetch('/opensounds', {cache: 'no-store'}).catch(() => {}));
-  let quitArm = 0;
-  $('quitBtn').addEventListener('click', () => {
-    if (!quitArm) { quitArm = setTimeout(() => { quitArm = 0; $('quitBtn').textContent = 'Quit app'; }, 4000); $('quitBtn').textContent = 'Click again to quit'; return; }
-    fetch('/quit', {cache: 'no-store'}).catch(() => {}); $('quitBtn').textContent = 'Quit';
-  });
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.activeElement && document.activeElement.classList.contains('info')) document.activeElement.blur(); });
