@@ -30,6 +30,8 @@ The **Log** button at the top shows what the app is doing. A red dot appears nex
 ## Faux panner (Experimental)
 Under the Layout buttons, **Faux panner (Experimental)** is off every time the page loads. Say which height pairs your receiver has assigned (for example Front Height and Rear Height), turn it on, and pick the pairs they should pan like (for example Top Front and Top Rear). Only the front-to-back panning of the heights changes. Ear level and left-right stay as they are. The graph shows where the faux pairs would sit and where the renderer is told the object is. In the Windows app the sound follows it.
 
+**5.1 surround rendition:** inside the same box, with a 5.1 layout, you can choose **-0.5 Surr (5.1)** or **-1 Surr (5.1)**. This shows what would happen if Dolby placed the 5.1 surrounds further back, at -0.5 or -1 front to back instead of 0. The surrounds then reach 100% at that spot, and main and surround share 50-50 at 0.25 or 0 instead of 0.5. It is a theory check only: receivers cannot do this, and it was not captured from a real renderer. It resets to Normal on every load.
+
 ## What is in this repo
 | Path | What it is |
 |---|---|
