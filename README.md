@@ -40,10 +40,6 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 | `app/page_data.h` | `index.html` embedded in the app. Regenerate it with `python make_page_data.py` in `app/` after changing the page. |
 | `app/AtmosPanner.rc`, `app/AtmosPanner.ico` | Version info and icon for the exe. |
 
-## Build it yourself
-1. Visual Studio with the **Desktop development with C++** workload. Create a Console App, delete its sample code, and add `app/AtmosPanner.cpp` (keep `page_data.h` next to it) and `app/AtmosPanner.rc` with `AtmosPanner.ico`.
-2. Set **x64** and **Release**. In Project Properties: Linker > System > SubSystem = **Windows**, and C/C++ > Code Generation > Runtime Library = **Multi-threaded (/MT)**.
-3. Build. The exe is `x64\Release\AtmosPanner.exe`.
 
 ## Notes
 - The panning rules come from measurements of the Dolby Atmos Renderer 5.5.1 (objects only, size 0).
