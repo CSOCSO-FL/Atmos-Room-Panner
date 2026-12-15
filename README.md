@@ -9,7 +9,9 @@ Two views are side by side: the **Dolby renderer's fixed room** (allocentric) on
 **1. In the browser, without sound.** Open the page, no download. This shows the room, the percentages and your own speaker layout.
 Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 
-**2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it.
+**2. Windows app, WITH SOUND.** and add this to the end of that line, after "as you drag it.":
+
+[Download zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)
 
 ### Get the Windows app
 1. Go to **Releases** on this page and download the zip.
