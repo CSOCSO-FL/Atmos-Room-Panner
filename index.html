@@ -85,6 +85,7 @@ button:hover{border-color:var(--floor)}
 button:focus-visible,input:focus-visible{outline:3px solid var(--floor);outline-offset:1px}
 button[aria-pressed=true]{background:var(--floor);border-color:var(--floor);color:#fff}
 .pairs button[aria-pressed=true]{background:var(--up);border-color:var(--up)}
+#fauxBox.fxoff #fauxBtns button[aria-pressed=true],#fauxBox.fxoff #surrSeg button[aria-pressed=true]{background:var(--mute);border-color:var(--mute);color:var(--bg);opacity:.6}
 .presets button{min-height:36px;font-size:14px;padding:0 10px;color:var(--mute)}
 .lbl{font-size:14px;color:var(--mute)}
 .badge{font-size:14px;padding:8px 10px;border-radius:6px;background:var(--zone);border-left:0}
@@ -348,7 +349,7 @@ function pan(st) {
   const act = PAIRS.filter(p => st.pairs[p.k]);
   const fx = fauxInfo(st, act), Yp = fx.on ? fx.map(Y) : Y;
   const up = act.length ? s2(Z) : 0, down = 1 - up, g = {};
-  const ys = (!f7 && (st.surr === -0.5 || st.surr === -1)) ? st.surr : 0, Yf = Y > ys ? (Y - ys) / (1 - ys) : 0;
+  const ys = (!f7 && st.fauxOn && (st.surr === -0.5 || st.surr === -1)) ? st.surr : 0, Yf = Y > ys ? (Y - ys) / (1 - ys) : 0;
   const front = Yf > 0 ? s2(Yf) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1 - front - rear;
   const lf = X <= 0 ? c2(X + 1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X + 1) / 2);
   g.L = down*front*lf; g.C = down*front*(1-lf-rf); g.R = down*front*rf;
@@ -633,6 +634,7 @@ function panel() {
   PAIRS.forEach(p => $('p' + p.k).setAttribute('aria-pressed', !!st.pairs[p.k]));
   PAIRS.forEach(p => $('q' + p.k).setAttribute('aria-pressed', !!st.faux[p.k]));
   $('fxState').textContent = (st.fauxOn ? ' · heights ' + (res.fx.on ? 'ON' : 'not active') : '') + (res.ys ? ` · surround ${st.surr}` : '');
+  $('fauxBox').classList.toggle('fxoff', !st.fauxOn);
   $('fxOn').setAttribute('aria-pressed', !!st.fauxOn); $('fxOff').setAttribute('aria-pressed', !st.fauxOn);
   const fx = res.fx, nm = a => a.map(p => p.name).join(' + ');
   $('fauxNote').innerHTML = fx.state === 'off' ? 'Off: the height speakers pan exactly as assigned.'
@@ -640,9 +642,10 @@ function panel() {
     : fx.state === 'count' ? `Pick ${act.length} pair${act.length === 1 ? '' : 's'} to match the ${act.length} assigned (you picked ${fx.em.length}).`
     : fx.state === 'same' ? 'Same pairs as assigned, so nothing changes.'
     : `<b>Faux on.</b> ${nm(act)} pan like ${nm(fx.em)}. Dashed rings: where those pairs would sit. Dashed dot: where the renderer is told the object is (${res.Y.toFixed(2)} becomes ${res.Yp.toFixed(2)}). Ear level and left-right are unchanged.`;
-  document.querySelectorAll('#surrSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sr === st.surr));
+  document.querySelectorAll('#surrSeg button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.sr === (st.fauxOn ? st.surr : 0)));
   $('surrNote').innerHTML = st.surr === 0 ? 'Normal: with 5.1 the surrounds reach 100% when the object is at 0 (front to back) and stay there all the way back. The other two options are a what-if for theory only. Real receivers cannot do this.'
     : st.floor !== 5 ? 'Only used with a 5.1 layout. Switch the floor layout to 5.1 to see it.'
+    : !st.fauxOn ? 'Faux is Off, so the surrounds are not changed. Press On to use this setting.'
     : `<b>${st.surr} Surr (5.1).</b> The surrounds are treated as if they sat at ${st.surr} front to back, so they reach 100% there instead of at 0. Main and surround now share 50-50 at ${(st.surr/2+0.5).toFixed(2)} instead of 0.50. Position ${res.Y.toFixed(2)} is panned as ${res.Yf.toFixed(2)} on the floor (dashed blue dot). Heights are unchanged. This is a theory check only: no receiver can do this, and it was not captured from a real renderer.`;
   $('tOn').setAttribute('aria-pressed', res.on); $('tOff').setAttribute('aria-pressed', !res.on);
   $('badge').innerHTML = res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '';
@@ -668,7 +671,7 @@ $('fauxBtns').innerHTML = PAIRS.map(p => `<button type="button" id="q${p.k}" tit
 PAIRS.forEach(p => $('q' + p.k).addEventListener('click', () => { st.faux[p.k] = !st.faux[p.k]; st.fauxOn = true; update(); }));
 $('fxOn').addEventListener('click', () => { st.fauxOn = true; update(); });
 $('fxOff').addEventListener('click', () => { st.fauxOn = false; update(); });
-$('surrSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.surr = +b.dataset.sr; update(); });
+$('surrSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; st.surr = +b.dataset.sr; if (st.surr !== 0) st.fauxOn = true; update(); });
 $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${i}">${p[0]}</button>`).join('');
 PAIRS.forEach(p => $('p' + p.k).addEventListener('click', () => { st.pairs[p.k] = !st.pairs[p.k]; update(); }));
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS[+b.dataset.i]; st.floor = p[1]; PAIRS.forEach(x => st.pairs[x.k] = p[2].includes(x.k)); update(); });
