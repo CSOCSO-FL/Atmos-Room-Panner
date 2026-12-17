@@ -9,9 +9,7 @@ Two views are side by side: the **Dolby renderer's fixed room** (allocentric) on
 **1. In the browser, without sound.** Open the page, no download. This shows the room, the percentages and your own speaker layout.
 Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 
-**2. Windows app, WITH SOUND.** and add this to the end of that line, after "as you drag it.":
-
-[Download zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)
+**2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it. [Download zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)
 
 ### Get the Windows app
 1. Go to **Releases** on this page and download the zip.
@@ -25,7 +23,7 @@ Needs Windows 10 or 11, an Atmos-capable receiver or soundbar over HDMI, the Dol
 
 The **Log** button at the top shows what the app is doing. A red dot appears next to it if something needs attention (for example spatial sound being off). The log file is `%AppData%\Atmos Room Panner\log.txt`.
 
-**Helicopter sound and your own sounds:** the zip includes a helicopter sound in its `sounds` folder. Click the **Sounds folder** button on the page to open the app's sounds folder, copy the `.wav` file into it, then close the browser tab and start the app again. The app loads new sounds only when it starts. Use the same steps for your own WAV files (16/24/32-bit PCM or 32-bit float).
+**Helicopter sound and your own sounds:** the helicopter sound is in the `sounds` folder next to `AtmosPanner.exe` and plays as it is, so there is nothing to copy. To add your own WAV files (16/24/32-bit PCM or 32-bit float), click the **Sounds folder** button on the page, copy the files into the folder that opens, then close the browser tab and start the app again. The app loads new sounds only when it starts. (If the app is installed with the installer, the button opens a sounds folder in `%AppData%\Atmos Room Panner` instead.)
 
 **Windows or your antivirus warns about the file?** The program is not code-signed, and a few scanners guess wrongly about new unsigned programs. It only plays audio, serves the page on your own PC (127.0.0.1) and writes a log file. The full source code is in this repository. In the Windows warning click "More info", then "Run anyway".
 
