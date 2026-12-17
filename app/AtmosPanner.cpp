@@ -352,6 +352,16 @@ static std::string ExeDir() {
     char path[MAX_PATH]; GetModuleFileNameA(nullptr, path, MAX_PATH);
     std::string s(path); return s.substr(0, s.find_last_of("\\/") + 1);
 }
+// The folder the Sounds folder button opens: the sounds folder next to the exe when it can be written to (the unzipped download),
+// otherwise the one in %AppData% (for example when the app is installed in Program Files).
+static std::string SoundsFolderToOpen() {
+    namespace fs = std::filesystem; std::error_code ec;
+    const std::string d = ExeDir() + "sounds";
+    fs::create_directories(d, ec);
+    const std::string t = d + "\\.write-test";
+    { std::ofstream o(t, std::ios::binary); if (o) { o.close(); fs::remove(t, ec); return d; } }
+    return gDataDir + "sounds";
+}
 static std::string ReadFile(const std::string& f) {
     std::ifstream in(f, std::ios::binary); std::stringstream ss; ss << in.rdbuf(); return ss.str();
 }
@@ -462,7 +472,7 @@ static void HttpServer() {
             ShellExecuteA(nullptr, "open", gLogPath.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             Reply(c, "200 OK", "text/plain", "ok");
         } else if (path == "/opensounds") {
-            ShellExecuteA(nullptr, "open", (gDataDir + "sounds").c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+            ShellExecuteA(nullptr, "open", SoundsFolderToOpen().c_str(), nullptr, nullptr, SW_SHOWNORMAL);
             Reply(c, "200 OK", "text/plain", "ok");
         } else if (path == "/quit") {
             Reply(c, "200 OK", "text/plain", "ok"); closesocket(c);
