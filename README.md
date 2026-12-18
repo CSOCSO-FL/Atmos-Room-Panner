@@ -32,7 +32,7 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 
 **5.1 surround rendition:** inside the same box, with a 5.1 layout, you can choose **-0.5 Surr (5.1)** or **-1 Surr (5.1)**. This shows what would happen if Dolby placed the 5.1 surrounds further back, at -0.5 or -1 front to back instead of 0. The surrounds then reach 100% at that spot, and main and surround share 50-50 at 0.25 or 0 instead of 0.5. It is a theory check only: receivers cannot do this, and it was not captured from a real renderer. It resets to Normal on every load.
 
-**9.1 floor (estimated):** the floor buttons also offer **9.1 floor (est.)**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. Someone who knows the renderer said: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, so those percents are estimates, and the page says so.
+**9.1 floor (estimated):** the floor buttons also offer **9.1 floor (est.)**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. The percents are estimates based on information I was given: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, and the page says so.
 
 ## What is in this repo
 | Path | What it is |

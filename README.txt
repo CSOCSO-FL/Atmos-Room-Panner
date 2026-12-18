@@ -35,7 +35,7 @@ Normally the 5.1 surrounds reach 100% when the object is at 0 (middle point fron
 A real receiver cannot do this. It is only for checking an idea, and it is not captured from a real renderer. In the Windows app the sound follows it, so you can listen to the what-if. It is always Normal when the page loads.
 
 9.1 FLOOR (ESTIMATED)
-The floor buttons also offer "9.1 floor (est.)", which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. Someone who knows the renderer said: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, so those percents are estimates, and the page says so.
+The floor buttons also offer "9.1 floor (est.)", which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. The percents are estimates based on information I was given: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, and the page says so.
 
 READING THE BARS
 Thick bar: the speaker's share of the total sound across the whole system.
