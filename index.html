@@ -101,7 +101,9 @@ input[type=number]{font:16px Inter,sans-serif;color:var(--ink);background:var(--
 .bar .n{font-weight:600}
 .bar .v,.bar .d{text-align:right;white-space:nowrap}
 .bar .d{color:var(--mute)}
-.track{height:12px;background:var(--zone);border-radius:3px;overflow:hidden}
+.track{height:12px;background:var(--zone);border-radius:3px;overflow:hidden;position:relative}
+.lay{position:absolute;left:0;bottom:0;height:0;border-top:2px solid color-mix(in srgb,var(--floor) 55%,#000)}
+.bar.up .lay{border-top-color:color-mix(in srgb,var(--up) 55%,#000)}
 .fill{height:100%;background:var(--floor)}
 .bar.up .fill{background:var(--up)}
 .bar.off{opacity:.45}
@@ -178,7 +180,7 @@ html.w1700 .sep{margin:3px 0}
 <main class="band"><div class="wrap main">
 <section class="views" aria-label="Dolby renderer view">
 <div>
-<div class="vh"><h2>Top view</h2><span class="tip"><button type="button" class="info" aria-label="What the two percentages mean" aria-describedby="tip3">i</button><span role="tooltip" id="tip3" class="tipbox"><p>Each speaker label shows two percentages. The <b>first number</b> is that speaker's share of the whole object, and all the speakers together add up to 100% (a little under with automatic trims on). The number <b>in brackets</b> is its share within its own layer: the ear-level speakers add up to 100% among themselves, and the height speakers add up to 100% among themselves. For example, "L 25% (50%)" means L plays a quarter of the object, which is half of what the ear-level layer plays.</p></span></span><span>Dolby renderer, allocentric: the room stays fixed and the object moves through it · drag or use arrow keys</span></div>
+<div class="vh"><h2>Top view</h2><span class="tip"><button type="button" class="info" aria-label="What the two percentages mean" aria-describedby="tip3">i</button><span role="tooltip" id="tip3" class="tipbox"><p>Each speaker label shows two percentages. The <b>first number</b> is that speaker's share of the whole object, and all the speakers together add up to 100%. The number <b>in brackets</b> is its share within its own layer: the ear-level speakers add up to 100% among themselves, and the height speakers add up to 100% among themselves. For example, "L 25% (50%)" means L plays a quarter of the object, which is half of what the ear-level layer plays.</p></span></span><span>Dolby renderer, allocentric: the room stays fixed and the object moves through it · drag or use arrow keys</span></div>
 <div class="fig top"><svg id="top" tabindex="0" role="img" aria-label="Top view of the room. Drag to move the object."></svg></div>
 </div>
 <div>
@@ -195,11 +197,7 @@ html.w1700 .sep{margin:3px 0}
 <div class="row" id="floorSeg">
 <button type="button" id="f7" data-f="7">7.1 floor</button>
 <button type="button" id="f5" data-f="5">5.1 floor</button>
-</div>
-<div class="lbl">Automatic trims</div>
-<div class="row" id="trimSeg">
-<button type="button" id="tOn" data-t="1">On, as the renderer</button>
-<button type="button" id="tOff" data-t="0">Off</button>
+<button type="button" id="f9" data-f="9" title="7.1 plus front wide speakers. Estimated, not measured from the renderer.">9.1 floor (est.)</button>
 </div>
 <div class="lbl">Height pairs assigned in your receiver, front to back</div>
 <div class="row pairs" id="pairBtns"></div>
@@ -247,9 +245,10 @@ html.w1700 .sep{margin:3px 0}
 </div>
 
 <div class="grp">
-<div class="vh"><h2>Where the sound goes</h2><span class="tip r"><button type="button" class="info" aria-label="About the percentages and trims" aria-describedby="tip2">i</button><span role="tooltip" id="tip2" class="tipbox"><p id="trim"></p></span></span></div>
+<div class="vh"><h2>Where the sound goes</h2><span class="tip r"><button type="button" class="info" aria-label="About the percentages" aria-describedby="tip2">i</button><span role="tooltip" id="tip2" class="tipbox"><p>Percent is the share of the object's power. dB is that share as a level.</p></span></span></div>
 <p class="sum" id="sum"></p>
 <div class="bars" id="bars"></div>
+<p class="small" style="margin:6px 0 0">Thick bar: the speaker's share of the total sound across the whole system. Thin line: its share within its own layer (ear level or heights).</p>
 </div>
 </aside>
 
@@ -285,12 +284,11 @@ html.w1700 .sep{margin:3px 0}
 <li><b>At most two height pairs play an object:</b> the ones either side of it, front to back. The crossfade between them is equal-power and centred halfway between the pairs. In front of the front pair or behind the back pair, the nearest pair gets 100%.</li>
 <li><b>Pair positions, back to front:</b> Rear Height −1, Top Rear −0.52, Top Middle 0, Top Front +0.52, Front Height +1. With a single pair the label makes no difference.</li>
 <li><b>Left/right on the heights</b> crossfades only between x = −0.52 and +0.52. Further out it is fully on one side.</li>
-<li><b>Automatic trims</b> lower content behind the front or above ear level on smaller layouts. With one height pair the trim is −0.75 dB, with none −1.5 dB, and a 5.1 floor adds −1.5 dB. Switch them off to see the pan on its own.</li>
 </ul>
 </div>
 <div>
 <h2>Limits</h2>
-<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. Layouts that were not captured are calculated with the same rules. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
+<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. Layouts that were not captured are calculated with the same rules. The <b>9.1 floor</b> (with front wide speakers at 0.68 on the side walls) was checked only at the speaker rows and halfway between them, with no volume change added; everything in between is calculated, so its percentages are estimates. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
 </div>
 </div></section>
 
@@ -316,7 +314,8 @@ const PAIRS = [
   {k:'R', name:'Top Rear', s:'TR', l:'Ltr', r:'Rtr', y:-YT},
   {k:'H', name:'Rear Height', s:'RH', l:'Lrh', r:'Rrh', y:-1}];
 const PRESETS = [['7.1.4 heights',7,'FH'],['7.1.4 tops',7,'TR'],['7.1.6',7,'TMR'],['7.1.2',7,'M'],['7.1',7,''],['5.1.4',5,'FH'],['5.1',5,'']];
-const FLOOR_XY = {L:[-1,1], C:[0,1], R:[1,1], Ls:[-1,0], Rs:[1,0], Lrs:[-1,-1], Rrs:[1,-1]};
+const YW = 0.68;   // front wide speakers: on the side walls at 68 on the renderer's scale (front 100, side surround 0, rear surround -100)
+const FLOOR_XY = {L:[-1,1], C:[0,1], R:[1,1], Lw:[-1,YW], Rw:[1,YW], Ls:[-1,0], Rs:[1,0], Lrs:[-1,-1], Rrs:[1,-1]};
 const cl = (v,a,b) => Math.min(b, Math.max(a, v));
 const c01 = v => cl(v, 0, 1);
 const s2 = p => Math.sin(Math.PI * c01(p) / 2) ** 2;
@@ -345,15 +344,22 @@ function fauxInfo(st, act) {
   return {on:true, state:'on', em, map};
 }
 function pan(st) {
-  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor === 7;
+  const X = q(st.x,155), Y = q(st.y,155), Z = cl(q(st.z,75),0,1), f7 = st.floor >= 7, w9 = st.floor === 9;
   const act = PAIRS.filter(p => st.pairs[p.k]);
   const fx = fauxInfo(st, act), Yp = fx.on ? fx.map(Y) : Y;
   const up = act.length ? s2(Z) : 0, down = 1 - up, g = {};
   const ys = (!f7 && st.fauxOn && (st.surr === -0.5 || st.surr === -1)) ? st.surr : 0, Yf = Y > ys ? (Y - ys) / (1 - ys) : 0;
-  const front = Yf > 0 ? s2(Yf) : 0, rear = (Y < 0 && f7) ? s2(-Y) : 0, side = 1 - front - rear;
+  let front = Yf > 0 ? s2(Yf) : 0, wide = 0;
+  const rear = (Y < 0 && f7) ? s2(-Y) : 0;
+  if (w9) {   // estimate: the wides are one more row, crossfaded with its neighbours the same way as the other rows (not measured)
+    if (Y >= YW) { const t = (Y - YW) / (1 - YW); front = s2(t); wide = c2(t); }
+    else { front = 0; wide = Y >= 0 ? s2(Y / YW) : 0; }
+  }
+  const side = 1 - front - wide - rear;
   const lf = X <= 0 ? c2(X + 1) : 0, rf = X >= 0 ? s2(X) : 0, lw = c2((X + 1) / 2);
   g.L = down*front*lf; g.C = down*front*(1-lf-rf); g.R = down*front*rf;
   g.Ls = down*side*lw; g.Rs = down*side*(1-lw);
+  if (w9) { g.Lw = down*wide*lw; g.Rw = down*wide*(1-lw); }
   if (f7) { g.Lrs = down*rear*lw; g.Rrs = down*rear*(1-lw); }
   const lt = c2(cl(X*K,-0.5,0.5) + 0.5), share = {};
   act.forEach(p => share[p.k] = 0);
@@ -367,19 +373,15 @@ function pan(st) {
     }
   }
   act.forEach(p => { g[p.l] = up*share[p.k]*lt; g[p.r] = up*share[p.k]*(1-lt); });
-  const base = (f7 ? 0 : -1.5) + (act.length === 0 ? -1.5 : act.length === 1 ? -0.75 : 0);
-  const on = st.trims !== false, w = c01(c01((1 - Y) / 1.2) + c01((Z - 0.2) / 0.8)), tdb = on ? base * w : 0, m = 10 ** (tdb / 10);
-  for (const k in g) g[k] *= m;
-  return {g, act, share, up, down, base, w, tdb, on, X, Y, Z, fx, Yp, ys, Yf:(ys ? Yf : Y)};
+  return {g, act, share, up, down, X, Y, Z, fx, Yp, ys, Yf:(ys ? Yf : Y)};
 }
 window.atmosPan = pan;
 
 const $ = id => document.getElementById(id);
 const KEY = 'atmos-pan-room-ego-1';
-const DEF = {floor:7, pairs:{F:false,T:true,M:false,R:true,H:false}, x:-0.35, y:0.3, z:0.7, trims:false, ego:{}, ceil:96, ear:42, egoDetail:true, fauxOn:false, surr:0, faux:{F:true,T:false,M:false,R:false,H:true}};
+const DEF = {floor:7, pairs:{F:false,T:true,M:false,R:true,H:false}, x:-0.35, y:0.3, z:0.7, ego:{}, ceil:96, ear:42, egoDetail:true, fauxOn:false, surr:0, faux:{F:true,T:false,M:false,R:false,H:true}};
 let st = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.pairs) st = Object.assign(st, s); } catch (e) {}
-st.trims = false;   // automatic trims always start Off
 st.fauxOn = false;   // the faux panner always starts Off
 st.surr = 0;   // 5.1 surround rendition always starts Normal
 if (!st.faux) st.faux = {F:true,T:false,M:false,R:false,H:true};
@@ -428,7 +430,7 @@ function lines(o, pts) {
 }
 function drawTop() {
   const s = topSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k; s._W = W;
-  const nar = W < 440, px = nar ? 60 : 116, py = 34;
+  const nar = W < 440, px = nar ? 60 : 80, py = 34;
   const rw = Math.min(W - 2*px, (H - 2*py) / 1.2), rd = rw * 1.2, ox = (W - rw) / 2, oy = (H - rd) / 2;
   gt = {ox, oy, rw, rd};
   const X = x => ox + (x + 1) / 2 * rw, Y = y => oy + (1 - y) / 2 * rd, g = res.g;
@@ -446,6 +448,8 @@ function drawTop() {
     const [fx, fy] = FLOOR_XY[k], x = X(fx), y = Y(fy), t = `${k} ${pct(g[k])} ${lp(g[k], dn)}`.trim();
     h += `<rect x="${x - 11}" y="${y - 11}" width="22" height="22" rx="3" fill="var(--floor)" fill-opacity="${op(g[k])}" stroke="var(--floor)" stroke-width="2"/>`;
     if (fy === 1) h += `<text x="${x}" y="${y - 18}" text-anchor="middle">${t}</text>`;
+    else if (fy === -1) h += `<text x="${x}" y="${y + 29}" text-anchor="middle">${t}</text>`;
+    else if (!nar) { const tx = fx < 0 ? x - 18 : x + 18, l2 = lp(g[k], dn); h += `<text x="${tx}" y="${l2 ? y - 3 : y + 5}" text-anchor="${fx < 0 ? 'end' : 'start'}">${k} ${pct(g[k]) || '0%'}${l2 ? `<tspan x="${tx}" dy="16">${l2}</tspan>` : ''}</text>`; }
     else if (nar) { const tx = fx < 0 ? x - 16 : x + 16; h += `<text x="${tx}" y="${y - 2}" text-anchor="${fx < 0 ? 'end' : 'start'}">${k}<tspan x="${tx}" dy="15">${pct(g[k]) || '0%'}</tspan>${lp(g[k], dn) ? `<tspan x="${tx}" dy="15">${lp(g[k], dn)}</tspan>` : ''}</text>`; }
     else h += `<text x="${fx < 0 ? x - 18 : x + 18}" y="${y + 5}" text-anchor="${fx < 0 ? 'end' : 'start'}">${t}</text>`;
   }
@@ -465,13 +469,13 @@ function drawTop() {
 }
 function drawSide() {
   const s = sideSvg, k = vk(s), W = s.clientWidth / k, H = s.clientHeight / k; if (!W || !H || !res) return; s.setAttribute('viewBox', `0 0 ${W} ${H}`); s._k = k; s._W = W;
-  const nar = W < 440, px = nar ? 34 : 56, pt = 34, pb = 38;
+  const nar = W < 440, px = nar ? 34 : 56, pt = 34, pb = st.floor === 9 ? 56 : 38;
   const rd = Math.min(W - 2*px, (H - pt - pb) / 0.42), rh = rd * 0.42, ox = (W - rd) / 2, oy = pt;
   gs = {ox, oy, rd, rh};
-  const Y = y => ox + (y + 1) / 2 * rd, Z = z => oy + (1 - z) * rh, g = res.g, f7 = st.floor === 7;
+  const Y = y => ox + (y + 1) / 2 * rd, Z = z => oy + (1 - z) * rh, g = res.g, f7 = st.floor >= 7, w9 = st.floor === 9;
   let h = `<rect x="${ox}" y="${oy}" width="${rd}" height="${rh}" fill="var(--zone)" stroke="var(--line)" stroke-width="2" rx="4"/>`;
   h += `<text x="${ox - 8}" y="${oy + rh / 2}" text-anchor="end" class="m">${nar ? '' : 'Back'}</text><text x="${ox + rd + 8}" y="${oy + rh / 2}" class="m">${nar ? '' : 'Front'}</text>`;
-  const rows = [[-1, f7 ? ['Lrs','Rrs'] : [], 'Lrs Rrs'], [0, ['Ls','Rs'], 'Ls Rs'], [1, ['L','C','R'], 'L C R']].filter(r => r[1].length);
+  const rows = [[-1, f7 ? ['Lrs','Rrs'] : [], 'Lrs Rrs'], [0, ['Ls','Rs'], 'Ls Rs'], [YW, w9 ? ['Lw','Rw'] : [], 'Lw Rw'], [1, ['L','C','R'], 'L C R']].filter(r => r[1].length);
   const o = [Y(res.Y), Z(res.Z)], pts = [];
   rows.forEach(r => pts.push({x:Y(r[0]), y:Z(0), v:r[1].reduce((a, k) => a + g[k], 0), up:false}));
   res.act.forEach(p => pts.push({x:Y(p.y), y:Z(1), v:g[p.l] + g[p.r], up:true}));
@@ -480,7 +484,7 @@ function drawSide() {
   rows.forEach((r, i) => {
     const x = Y(r[0]), v = pts[i].v;
     h += `<rect x="${x - 10}" y="${Z(0) - 10}" width="20" height="20" rx="3" fill="var(--floor)" fill-opacity="${op(v)}" stroke="var(--floor)" stroke-width="2"/>`;
-    h += `<text x="${x}" y="${Z(0) + 30}" text-anchor="${r[0] === -1 ? 'start' : r[0] === 1 ? 'end' : 'middle'}" dx="${r[0] === -1 ? -10 : r[0] === 1 ? 10 : 0}">${nar ? ((pct(v) || '·') + ' ' + lp(v, dn)).trim() : (r[2] + ' ' + pct(v) + ' ' + lp(v, dn)).trim()}</text>`;
+    h += `<text x="${x}" y="${Z(0) + (r[0] === YW ? 47 : 30)}" text-anchor="${r[0] === -1 ? 'start' : r[0] === 1 ? 'end' : 'middle'}" dx="${r[0] === -1 ? -10 : r[0] === 1 ? 10 : 0}">${nar ? ((pct(v) || '·') + ' ' + lp(v, dn)).trim() : (r[2] + ' ' + pct(v) + ' ' + lp(v, dn)).trim()}</text>`;
   });
   res.act.forEach((p, i) => {
     const x = Y(p.y), v = pts[rows.length + i].v;
@@ -499,7 +503,7 @@ function drawSide() {
 
 /* ---- egocentric window: listener in the middle, speakers draggable, distance and angles read out ---- */
 const egoSvg = $('ego');
-const EGO_DEF = {L:[-30,100], C:[0,100], R:[30,100], Ls:[-90,100], Rs:[90,100], Lrs:[-150,100], Rrs:[150,100],
+const EGO_DEF = {L:[-30,100], C:[0,100], R:[30,100], Lw:[-60,100], Rw:[60,100], Ls:[-90,100], Rs:[90,100], Lrs:[-150,100], Rrs:[150,100],
   Lfh:[-30,100], Rfh:[30,100], Ltf:[-45,60], Rtf:[45,60], Ltm:[-90,40], Rtm:[90,40], Ltr:[-135,60], Rtr:[135,60], Lrh:[-150,100], Rrh:[150,100]};
 const egoPos = n => {   // [azimuth in degrees, horizontal distance in inches]; azimuth 0 front, + right, 180 back
   const o = st.ego && st.ego[n]; if (o) return [o.az, o.r];
@@ -630,7 +634,7 @@ function measured() {
 function panel() {
   const act = res.act, n = act.length;
   $('lname').textContent = `${st.floor}.1${n ? '.' + 2 * n : ''}`;
-  $('f7').setAttribute('aria-pressed', st.floor === 7); $('f5').setAttribute('aria-pressed', st.floor === 5);
+  $('f7').setAttribute('aria-pressed', st.floor === 7); $('f5').setAttribute('aria-pressed', st.floor === 5); $('f9').setAttribute('aria-pressed', st.floor === 9);
   PAIRS.forEach(p => $('p' + p.k).setAttribute('aria-pressed', !!st.pairs[p.k]));
   PAIRS.forEach(p => $('q' + p.k).setAttribute('aria-pressed', !!st.faux[p.k]));
   $('fxState').textContent = (st.fauxOn ? ' · heights ' + (res.fx.on ? 'ON' : 'not active') : '') + (res.ys ? ` · surround ${st.surr}` : '');
@@ -647,21 +651,18 @@ function panel() {
     : st.floor !== 5 ? 'Only used with a 5.1 layout. Switch the floor layout to 5.1 to see it.'
     : !st.fauxOn ? 'Faux is Off, so the surrounds are not changed. Press On to use this setting.'
     : `<b>${st.surr} Surr (5.1).</b> The surrounds are treated as if they sat at ${st.surr} front to back, so they reach 100% there instead of at 0. Main and surround now share 50-50 at ${(st.surr/2+0.5).toFixed(2)} instead of 0.50. Position ${res.Y.toFixed(2)} is panned as ${res.Yf.toFixed(2)} on the floor (dashed blue dot). Heights are unchanged. This is a theory check only: no receiver can do this, and it was not captured from a real renderer.`;
-  $('tOn').setAttribute('aria-pressed', res.on); $('tOff').setAttribute('aria-pressed', !res.on);
-  $('badge').innerHTML = res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '';
+  $('badge').innerHTML = (res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '')
+    + (st.floor === 9 ? (res.fx.on ? '<br>' : '') + '<b>Estimated.</b> The wide speakers (Lw, Rw) sit at 0.68 on the side walls. The renderer\'s author confirmed that an object exactly on a speaker row plays only from it, that halfway between two rows it splits evenly between just those two, and that wides add no volume change. The shares in between are calculated the same way as the other rows, but 9.1 was not measured as a whole, so treat the percents as estimates.' : '');
   const live = act.filter(p => res.share[p.k] > 0.0005);
   $('sum').innerHTML = `Ear level <b>${pct(res.down) || '0%'}</b> · height speakers <b>${pct(res.up) || '0%'}</b>` +
     (n ? ` · heights from ${live.map(p => p.name).join(' + ') || '–'}` : ' · no height speakers, so everything stays at ear level');
   const rowsH = [];
-  const row = (k, up) => { const v = res.g[k]; return `<div class="bar${up ? ' up' : ''}${v < 0.0005 ? ' off' : ''}"><span class="n">${k}</span><span class="track"><span class="fill" style="display:block;width:${(c01(v) * 100).toFixed(1)}%"></span></span><span class="v">${pct(v) || '0%'}</span><span class="d">${db(v)}</span></div>`; };
+  const dnT = Object.keys(FLOOR_XY).reduce((a, k) => a + (res.g[k] || 0), 0), upTT = act.reduce((a, p) => a + res.g[p.l] + res.g[p.r], 0);
+  const row = (k, up) => { const v = res.g[k], t = up ? upTT : dnT, lw = t > 0 && v >= 0.0005 ? c01(v / t) * 100 : 0; return `<div class="bar${up ? ' up' : ''}${v < 0.0005 ? ' off' : ''}"><span class="n">${k}</span><span class="track"><span class="fill" style="display:block;width:${(c01(v) * 100).toFixed(1)}%"></span><span class="lay" style="width:${lw.toFixed(1)}%"></span></span><span class="v">${pct(v) || '0%'}</span><span class="d">${db(v)}</span></div>`; };
   Object.keys(FLOOR_XY).filter(k => k in res.g).forEach(k => rowsH.push(row(k, false)));
   if (n) rowsH.push('<div class="sep"></div>');
   act.forEach(p => { rowsH.push(row(p.l, true)); rowsH.push(row(p.r, true)); });
   $('bars').innerHTML = rowsH.join('');
-  $('trim').textContent = res.base === 0
-    ? 'No automatic trim on this layout. Percent is the share of the object\'s power; dB is that share as a level.'
-    : !res.on ? `Automatic trims are off. The renderer would lower this position by ${(-res.base * res.w).toFixed(2)} dB on this layout; the shares above leave that out, so they add up to 100%.`
-    : `Automatic trim here ${res.tdb.toFixed(2).replace('-', '−')} dB: the layout trim of ${res.base.toString().replace('-', '−')} dB applied at ${Math.round(res.w * 100)}% at this position. Shares above include it.`;
   [['ix','x'],['iy','y'],['iz','z']].forEach(([id, k]) => { if (document.activeElement !== $(id)) $(id).value = st[k].toFixed(2); });
 }
 function update() { res = pan(st); drawTop(); drawSide(); drawEgo(); panel(); save(); send(); }
@@ -676,7 +677,6 @@ $('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-i="${
 PAIRS.forEach(p => $('p' + p.k).addEventListener('click', () => { st.pairs[p.k] = !st.pairs[p.k]; update(); }));
 $('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const p = PRESETS[+b.dataset.i]; st.floor = p[1]; PAIRS.forEach(x => st.pairs[x.k] = p[2].includes(x.k)); update(); });
 $('floorSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.floor = +b.dataset.f; update(); } });
-$('trimSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { st.trims = b.dataset.t === '1'; update(); } });
 [['ix','x',-1,1],['iy','y',-1,1],['iz','z',0,1]].forEach(([id, k, a, b]) => $(id).addEventListener('input', () => { const v = parseFloat($(id).value); if (isFinite(v)) { st[k] = cl(v, a, b); update(); } }));
 
 function drag(svg, set) {
