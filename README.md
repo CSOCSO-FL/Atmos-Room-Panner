@@ -23,7 +23,7 @@ Needs Windows 10 or 11, an Atmos-capable receiver or soundbar over HDMI, the Dol
 
 The **Log** button at the top shows what the app is doing. A red dot appears next to it if something needs attention (for example spatial sound being off). The log file is `%AppData%\Atmos Room Panner\log.txt`.
 
-**Helicopter sound and your own sounds:** the helicopter sound is in the `sounds` folder next to `AtmosPanner.exe` and plays as it is, so there is nothing to copy. To add your own WAV files (16/24/32-bit PCM or 32-bit float), click the **Sounds folder** button on the page, copy the files into the folder that opens, then close the browser tab and start the app again. The app loads new sounds only when it starts. (If the app is installed with the installer, the button opens a sounds folder in `%AppData%\Atmos Room Panner` instead.)
+**Helicopter sound and your own sounds:** the helicopter sound is in the `sounds` folder next to `AtmosPanner.exe` and plays as it is, so there is nothing to copy. To add your own WAV files (16/24/32-bit PCM or 32-bit float), click the **Sounds folder** button on the page, copy the files into the folder that opens, then close the browser tab and start the app again. The app loads new sounds only when it starts.
 
 **Windows or your antivirus warns about the file?** The program is not code-signed, and a few scanners guess wrongly about new unsigned programs. It only plays audio, serves the page on your own PC (127.0.0.1) and writes a log file. The full source code is in this repository. In the Windows warning click "More info", then "Run anyway".
 
@@ -32,7 +32,7 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 
 **5.1 surround rendition:** inside the same box, with a 5.1 layout, you can choose **-0.5 Surr (5.1)** or **-1 Surr (5.1)**. This shows what would happen if Dolby placed the 5.1 surrounds further back, at -0.5 or -1 front to back instead of 0. The surrounds then reach 100% at that spot, and main and surround share 50-50 at 0.25 or 0 instead of 0.5. It is a theory check only: receivers cannot do this, and it was not captured from a real renderer. It resets to Normal on every load.
 
-**9.1 floor (estimated):** the floor buttons also offer **9.1 floor (est.)**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). The wide position comes from the Dolby renderer. The renderer's author confirmed that an object on a speaker row plays only from it, that halfway between two rows it splits evenly between those two, and that the wides add no volume change. 9.1 was not measured as a whole, so the percents in between are estimates and the page says so.
+**9.1 floor (estimated):** the floor buttons also offer **9.1 floor (est.)**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. Someone who knows the renderer said: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, so those percents are estimates, and the page says so.
 
 ## What is in this repo
 | Path | What it is |
