@@ -4,6 +4,8 @@ An interactive Dolby Atmos panning room. Drag a sound object through the room an
 
 Two views are side by side: the **Dolby renderer's fixed room** (allocentric) on the left, and **your own room from the listening seat** (egocentric) on the right.
 
+**[Download the Windows app (zip)](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)**  |  **[Open the live page in your browser](https://csocso-fl.github.io/Atmos-Room-Panner/)**
+
 ## Two ways to use it
 
 **1. In the browser, without sound.** Open the page, no download. This shows the room, the percentages and your own speaker layout.
@@ -12,7 +14,7 @@ Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 **2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it. [Download zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)
 
 ### Get the Windows app
-1. Go to **Releases** on this page and download the zip.
+1. **[Download the latest zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)**: on that page, under **Assets**, click `Atmos.Room.Panner.v1.2.zip`.
 2. Unzip it anywhere (do not run it from inside the zip) and double-click the `.exe`. A browser tab opens with the page.
 3. Install the **Dolby Access** app from the Microsoft Store. It is required, and it is what makes **Dolby Atmos for Home Theater** available in Windows.
 4. In Windows: Settings > System > Sound > your HDMI device > **Spatial sound = Dolby Atmos for Home Theater**.
@@ -32,7 +34,7 @@ Under the Layout buttons, **Faux panner (Experimental)** is off every time the p
 
 **5.1 surround rendition:** inside the same box, with a 5.1 layout, you can choose **-0.5 Surr (5.1)** or **-1 Surr (5.1)**. This shows what would happen if Dolby placed the 5.1 surrounds further back, at -0.5 or -1 front to back instead of 0. The surrounds then reach 100% at that spot, and main and surround share 50-50 at 0.25 or 0 instead of 0.5. It is a theory check only: receivers cannot do this, and it was not captured from a real renderer. It resets to Normal on every load.
 
-**9.1 floor (estimated):** the floor buttons also offer **9.1 floor (est.)**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. The percents are estimates based on information I was given: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, and the page says so.
+**9.1 floor:** the floor buttons also offer **9.1 floor**, which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). An object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. This was checked on the Dolby renderer. The shares in between are calculated the same way as the other rows.
 
 ## What is in this repo
 | Path | What it is |

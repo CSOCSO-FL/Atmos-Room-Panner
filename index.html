@@ -195,9 +195,9 @@ html.w1700 .sep{margin:3px 0}
 <div class="vh"><h2>Layout <span id="lname" class="lbl"></span></h2><span class="tip"><button type="button" class="info" aria-label="About changing the layout" aria-describedby="tip4">i</button><span role="tooltip" id="tip4" class="tipbox"><p>Changing these buttons does not change what plays through your system. Set them to match your own speakers. You can also try a different setup to see how an object would behave in your room if you had it, but don't expect the sound to change. For that, the speaker assignments have to be changed in your AVR.<br><br><b>Important:</b> changing speaker assignments in the AVR can delete your room correction (calibration), so be ready to run it again.</p></span></span></div>
 <div class="lbl">Ear-level speakers</div>
 <div class="row" id="floorSeg">
+<button type="button" id="f9" data-f="9" title="7.1 plus front wide speakers (Lw, Rw)">9.1 floor</button>
 <button type="button" id="f7" data-f="7">7.1 floor</button>
 <button type="button" id="f5" data-f="5">5.1 floor</button>
-<button type="button" id="f9" data-f="9" title="7.1 plus front wide speakers. Estimated, not measured from the renderer.">9.1 floor (est.)</button>
 </div>
 <div class="lbl">Height pairs assigned in your receiver, front to back</div>
 <div class="row pairs" id="pairBtns"></div>
@@ -288,7 +288,7 @@ html.w1700 .sep{margin:3px 0}
 </div>
 <div>
 <h2>Limits</h2>
-<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. Layouts that were not captured are calculated with the same rules. The <b>9.1 floor</b> (with front wide speakers at 0.68 on the side walls) was not measured. Its percentages are estimates based on information I was given: a speaker plays alone when the object is on its row, the sound splits evenly halfway between two rows, and there is no volume change. Everything in between is calculated. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
+<p class="small">Measured from the renderer's digital output: 30 height layouts on a 7.1 floor, plus 5.1, 5.1.2 and 5.1.4. Layouts that were not captured are calculated with the same rules. The <b>9.1 floor</b> (with front wide speakers at 0.68 on the side walls) follows the renderer's rules: a speaker plays alone when the object is on its row, and the sound splits evenly halfway between two rows. The shares in between are calculated the same way as the other rows. Objects only, at size 0. A size above 0 spreads an object towards every speaker: it's close to even at 1.0 and about 1–1.8 dB quieter overall. That hasn't been measured in detail, so it isn't shown. Size stayed at 0 throughout the 9 TrueHD films checked; other films and streaming (DD+) Atmos haven't been checked. Bed channels, binaural and wide speakers aren't shown either. Positions are rounded the way the renderer rounds them (1/155 across, 1/75 up).</p>
 </div>
 </div></section>
 
@@ -351,7 +351,7 @@ function pan(st) {
   const ys = (!f7 && st.fauxOn && (st.surr === -0.5 || st.surr === -1)) ? st.surr : 0, Yf = Y > ys ? (Y - ys) / (1 - ys) : 0;
   let front = Yf > 0 ? s2(Yf) : 0, wide = 0;
   const rear = (Y < 0 && f7) ? s2(-Y) : 0;
-  if (w9) {   // estimate: the wides are one more row, crossfaded with its neighbours the same way as the other rows (not measured)
+  if (w9) {   // the wides are one more row, crossfaded with their neighbours the same way as the other rows
     if (Y >= YW) { const t = (Y - YW) / (1 - YW); front = s2(t); wide = c2(t); }
     else { front = 0; wide = Y >= 0 ? s2(Y / YW) : 0; }
   }
@@ -651,8 +651,7 @@ function panel() {
     : st.floor !== 5 ? 'Only used with a 5.1 layout. Switch the floor layout to 5.1 to see it.'
     : !st.fauxOn ? 'Faux is Off, so the surrounds are not changed. Press On to use this setting.'
     : `<b>${st.surr} Surr (5.1).</b> The surrounds are treated as if they sat at ${st.surr} front to back, so they reach 100% there instead of at 0. Main and surround now share 50-50 at ${(st.surr/2+0.5).toFixed(2)} instead of 0.50. Position ${res.Y.toFixed(2)} is panned as ${res.Yf.toFixed(2)} on the floor (dashed blue dot). Heights are unchanged. This is a theory check only: no receiver can do this, and it was not captured from a real renderer.`;
-  $('badge').innerHTML = (res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '')
-    + (st.floor === 9 ? (res.fx.on ? '<br>' : '') + '<b>Estimated.</b> The 9.1 percents are estimates, based on information I was given. They were not measured from the real renderer. The wide speakers (Lw, Rw) sit at 0.68 on the side walls. On the row of a speaker, only that speaker plays, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated.' : '');
+  $('badge').innerHTML = (res.fx.on ? '<b>Faux.</b> The height shares below are emulated from the renderer\'s own crossfade rules, not captured from a real receiver set up that way.' : '');
   const live = act.filter(p => res.share[p.k] > 0.0005);
   $('sum').innerHTML = `Ear level <b>${pct(res.down) || '0%'}</b> · height speakers <b>${pct(res.up) || '0%'}</b>` +
     (n ? ` · heights from ${live.map(p => p.name).join(' + ') || '–'}` : ' · no height speakers, so everything stays at ear level');

@@ -34,8 +34,8 @@ Inside the same Faux panner box, with the 5.1 floor selected, you can choose "-0
 Normally the 5.1 surrounds reach 100% when the object is at 0 (middle point front to back) and stay there all the way back. With these options they reach 100% at -0.5 or -1 instead, and the front speakers and the surrounds share 50-50 at 0.25 (-0.5) or 0 (-1) instead of 0.5. A dashed box on the graph shows where the surrounds are assumed to sit. Heights are not changed.
 A real receiver cannot do this. It is only for checking an idea, and it is not captured from a real renderer. In the Windows app the sound follows it, so you can listen to the what-if. It is always Normal when the page loads.
 
-9.1 FLOOR (ESTIMATED)
-The floor buttons also offer "9.1 floor (est.)", which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). 9.1 was not measured from the real renderer. The percents are estimates based on information I was given: an object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. Every position in between is calculated, and the page says so.
+9.1 FLOOR
+The floor buttons also offer "9.1 floor", which adds front wide speakers (Lw, Rw) on the side walls at 0.68 (front 100, side surround 0, rear surround -100). An object exactly on a speaker row plays only from that speaker, halfway between two rows the sound splits evenly between those two, and the wides do not change the volume. This was checked on the Dolby renderer. The shares in between are calculated the same way as the other rows.
 
 READING THE BARS
 Thick bar: the speaker's share of the total sound across the whole system.
