@@ -9,12 +9,11 @@ Two views are side by side: the **Dolby renderer's fixed room** (allocentric) on
 ## Two ways to use it
 
 **1. In the browser, without sound.** Open the page, no download. This shows the room, the percentages and your own speaker layout.
-Live page: https://csocso-fl.github.io/Atmos-Room-Panner/
 
-**2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it. [Download zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)
+**2. Windows app, WITH SOUND.** Plays one real Atmos dynamic object through Windows Spatial Audio to your receiver over HDMI, so you can hear the object move as you drag it.
 
 ### Get the Windows app
-1. **[Download the latest zip](https://github.com/CSOCSO-FL/Atmos-Room-Panner/releases/latest)**: on that page, under **Assets**, click `Atmos.Room.Panner.v1.2.zip`.
+1. Click **Download the Windows app (zip)** at the top of this page. On the page that opens, under **Assets**, click `Atmos.Room.Panner.v1.2.zip`.
 2. Unzip it anywhere (do not run it from inside the zip) and double-click the `.exe`. A browser tab opens with the page.
 3. Install the **Dolby Access** app from the Microsoft Store. It is required, and it is what makes **Dolby Atmos for Home Theater** available in Windows.
 4. In Windows: Settings > System > Sound > your HDMI device > **Spatial sound = Dolby Atmos for Home Theater**.
